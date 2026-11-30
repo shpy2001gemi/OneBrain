@@ -6,7 +6,7 @@
 ## Current checkpoint
 
 <!-- CURRENT_CHECKPOINT_START -->
-**Cập nhật: 30/11/2026 ~23:40 (Asia/Saigon). D-076 Upgrade workstream (`UPG`): owner duyệt plan Ý tưởng → Spec → Code (Q1–Q6 theo khuyến nghị). Lane H `UPG-H1..H6` đã cài đặt, kiểm tra local và commit/push lên `main` theo D-050. Phase 1 đã bắt đầu với `UPG-IDEA-01` (bản nháp, chờ G1).**
+**Cập nhật: 01/12/2026 ~00:50 (Asia/Saigon). D-076 Upgrade workstream (`UPG`): owner duyệt plan Ý tưởng → Spec → Code (Q1–Q6 theo khuyến nghị). Lane H `UPG-H1..H6` đã cài đặt, kiểm tra local và commit/push lên `main` theo D-050. Phase 1 đã bắt đầu với `UPG-IDEA-01` (bản nháp, chờ G1).**
 
 - **Mục tiêu hiện tại:** nâng cấp ý tưởng cho đạt các mục tiêu README (Phase 1, gate G1), sau đó mới nâng cấp spec (Phase 2) và code (Phase 3). Lane H vá bảo mật/hygiene chạy song song.
 - **Vừa xong (implementation):**
@@ -27,13 +27,13 @@
   - `e7de1d0` (deny.toml cho phép `CDLA-Permissive-2.0`): `Dependency policy` `46441725391` job xanh, nay đã chuyển sang **blocking**.
   - Base v1 three-OS `46441725397`: Linux/Windows/macOS xanh; closure fail vì advisory mới **RUSTSEC-2026-0620**: lỗi backend AVX-512 của `curve25519-dalek` 4.1.3, công bố 29/11. Với bản 4.x lỗi này chỉ xảy ra khi build bằng nightly; toolchain đã pin stable nên binary phát hành không bị ảnh hưởng.
   - Advisory đã được agent triage là P3 `documented-non-base` trong `scripts/release/verify_base_provenance.py`, **cần owner xác nhận**. Bản sửa thật là nâng lên `ed25519-dalek` 3 / `curve25519-dalek` ≥ 5.1 (UPG-CODE-04).
-  - Base v1 trên HEAD mới: chờ chạy lại.
+  - `ea5b813`: Base v1 three-OS `46463478778` **success** (3 OS + closure); `Dependency policy` `46463479152` success (blocking).
 - **Còn lại / blocker:**
-  - Lane H: chờ Base v1 three-OS xanh trên HEAD mới; owner xác nhận triage RUSTSEC-2026-0620.
+  - Lane H: CI xanh toàn bộ; chỉ còn owner xác nhận triage RUSTSEC-2026-0620.
   - Phase 1: `UPG-IDEA-02..12`.
   - G1 cần ≥ 2 reviewer ngoài và ≥ 5 phỏng vấn cộng đồng thí điểm (người thật, ngoài phần mềm).
 - **Bước tiếp theo:**
-  1. Kiểm tra Base v1 three-OS (closure) trên HEAD mới.
+  1. Hỏi owner xác nhận triage RUSTSEC-2026-0620 (hoặc kéo nâng cấp `ed25519-dalek` 3 lên trước).
   2. Viết `docs/vision/WHY_ONEBRAIN.md` (`UPG-IDEA-02`).
   3. Viết `docs/vision/IDEA_CHARTER_V2.md`, bắt đầu từ các mục I-03/I-04 (`UPG-IDEA-04/05`).
 - **Đọc tiếp:** [MASTER_PLAN § UPG](MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code), [D-076](DECISIONS.md), [GOAL_TRACEABILITY](../../vision/GOAL_TRACEABILITY.md).
@@ -1666,7 +1666,7 @@ task ledger for current state.
 | 22 | `KU-ENC-002` | Merged | `codex/ku-enc-002-shared-encoder` | `KU-ENC-001`, `KU-RUN-001` | Owner accepted under D-020; merge `dc04b71` on `origin/main`; [implementation and verification](outputs/KU_ENC_002_IMPLEMENTATION.md). |
 | 23 | `KU-ENC-003` | Deferred | Retained `codex/ku-enc-003-model-qualification` at `4a8f29d`; newer preparation retained uncommitted in the original working tree | KU-ENC-002; formal qualification inputs when resumed | D-044 removes this from MVP critical path. 200-source export and 85-test preparation retained; full harness/reviewer/run lock unfinished; model unqualified. |
 | 24 | `KU-SEM-001` | Deferred | Foundation in main through `437dba0` / `3216f1d`; no new quality branch | Shared selection follow-up, outside MVP gate | D-024/D-044 defer remaining [fidelity gaps](outputs/KU_SEM_001_CONTRIBUTOR_BACKLOG.md); source integrated, v2 host activation not accepted. 2026-11-25 D-060 + 2026-11-26 D-061/D-064..D-073 + D-074 slices 1–5 + D-075 round 2: all eighteen deterministic SEM-F03 mechanical host-repair cases merged (borrowed-branch, `branch_scope_or_order`, `incompatible_or_cue` whole-group drop and mixed-quote OR re-cueing, comparison binding, ellipsis role-binding, unresolved/out-of-scope comparison targets, self-referencing and unresolved bound `absent_or_ambiguous` ellipsis omissions, comparison/alternatives/references `cue_ambiguous` local narrowings, references `target_absent_ambiguous_or_self` local narrowing and coverage-preserving `cycle` omission, alternatives `argument_binding`/`group_ambiguous` bound-argument rebinds, and reverse qualifier `predicate_overlap` predicate trim; [task 24](tasks/24-KU-SEM-001.md)); task stays Deferred. |
-| 25 | `UPG-H1..H6` (Lane H) | Merged | `main` | D-076 Q4 | Quorum/strict-Ed25519/decoder/local-API/logging/repo-hygiene hotfixes; local fmt/clippy/tests/validators PASS (2026-11-30); CI vNext/KU-demo/Dependency-policy green; Base v1 closure re-run after RUSTSEC-2026-0620 triage (owner confirmation pending). |
+| 25 | `UPG-H1..H6` (Lane H) | Merged | `main` | D-076 Q4 | Quorum/strict-Ed25519/decoder/local-API/logging/repo-hygiene hotfixes; local fmt/clippy/tests/validators PASS (2026-11-30); CI vNext/KU-demo/Dependency-policy green; Base v1 three-OS `46463478778` green on `ea5b813` after RUSTSEC-2026-0620 triage (owner confirmation pending). |
 | 26 | `UPG-IDEA-01` | Review | `main` | D-076 | Draft [goal traceability matrix](../../vision/GOAL_TRACEABILITY.md); owner/external review at G1. |
 | 27 | `UPG-IDEA-02..12` | Planned | — | `UPG-IDEA-01` | Phase 1 Idea upgrades I-01..I-12 per [MASTER_PLAN § UPG](MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code); G1 needs ≥2 external reviewers + ≥5 interviews. |
 | 28 | `UPG-SPEC-00..12` | Planned | — | G1 | Phase 2 spec upgrade (S-01..S-12, conformance mapping, TLC in CI). |
