@@ -217,7 +217,7 @@ echo "    onebrain-dashboard"
 echo ""
 echo "  Then open:"
 echo "    http://localhost:4280"
-echo "    Token: onebrain-dev-token"
+echo "    Token: see <data-dir>/api-token (default ./onebrain_data/api-token, created on first start --api)"
 echo ""
 echo "  Commands:"
 echo "    onebrain start              # CLI only"
@@ -284,7 +284,7 @@ INSTALL:
 AFTER INSTALL:
   onebrain-dashboard          # Start everything
   Open http://localhost:4280   # Web Dashboard
-  Token: onebrain-dev-token
+  Token: see <data-dir>/api-token (default ./onebrain_data/api-token, created on first start --api)
 
 UNINSTALL:
   chmod +x uninstall.sh

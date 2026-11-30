@@ -15,7 +15,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 #[cfg(unix)]
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+// UPG-H2: Ed25519 verification must use verify_strict (rejects weak keys / small-order R).
+use ed25519_dalek::{Signature, VerifyingKey};
 #[cfg(any(unix, test))]
 use futures::{stream::FuturesUnordered, Stream, StreamExt};
 #[cfg(any(unix, test))]
@@ -523,7 +524,7 @@ fn validate_command(
     let public = VerifyingKey::from_bytes(&decode_hex::<32>(
         &config.controller_application_public_key,
     )?)?;
-    public.verify(
+    public.verify_strict(
         &preimage,
         &Signature::from_bytes(&decode_hex::<64>(&command.signature)?),
     )?;
@@ -995,7 +996,7 @@ fn measure_fault_boundary(
     let mut preimage = ADMIN_RECEIPT_DOMAIN.to_vec();
     preimage.extend_from_slice(&receipt_bytes);
     VerifyingKey::from_bytes(&decode_hex::<32>(signer_public_key)?)?
-        .verify(&preimage, &Signature::from_bytes(&signature))?;
+        .verify_strict(&preimage, &Signature::from_bytes(&signature))?;
 
     let roots = agent_root_set(state)?;
     Ok(serde_json::json!({

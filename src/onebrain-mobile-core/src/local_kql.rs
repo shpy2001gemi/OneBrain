@@ -1,4 +1,5 @@
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::{
     core_dna::{CoreDna, CoreDnaHeader, Instruction},
     foundation::{
@@ -91,8 +92,7 @@ pub fn run_signed_local_kql_smoke(
     let verifying_key = VerifyingKey::from_bytes(&public_key_bytes)
         .map_err(|error| MobileCoreError::SignedFixture(error.to_string()))?;
     let signature = Signature::from_bytes(&signature_bytes);
-    verifying_key
-        .verify(message.as_bytes(), &signature)
+    verify_ed25519_strict(&verifying_key, message.as_bytes(), &signature)
         .map_err(|error| MobileCoreError::SignedFixture(error.to_string()))?;
 
     let query_scope_local = fixture.payload.query.contains("SCOPE LOCAL");

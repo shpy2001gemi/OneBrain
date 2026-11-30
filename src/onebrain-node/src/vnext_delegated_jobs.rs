@@ -10,7 +10,8 @@
 
 use std::collections::BTreeMap;
 
-use ed25519_dalek::{Signature, Verifier as _, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::{
     signature_message, ActorId, EventCid, FeedId, NodeId, ObjectCid, PermitCid, ReservedDomain,
 };
@@ -266,7 +267,8 @@ impl DelegatedJobCoordinator {
             lease.lease_ttl_ms,
             lease.issued_at_unix_ms,
         );
-        vk.verify(
+        verify_ed25519_strict(
+            &vk,
             &preimage,
             &Signature::from_bytes(&lease.requester_signature),
         )
@@ -404,7 +406,8 @@ impl DelegatedJobCoordinator {
             commit.attempt_semantic_cid_salted_hash,
             &commit.correlation_declaration_bytes,
         );
-        vk.verify(
+        verify_ed25519_strict(
+            &vk,
             &preimage,
             &Signature::from_bytes(&commit.verifier_signature),
         )
@@ -471,7 +474,8 @@ impl DelegatedJobCoordinator {
             &reveal.encoding_attempt_bytes,
             &reveal.fidelity_attestation_bytes,
         );
-        vk.verify(
+        verify_ed25519_strict(
+            &vk,
             &preimage,
             &Signature::from_bytes(&reveal.verifier_signature),
         )

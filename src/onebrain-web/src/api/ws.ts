@@ -1,6 +1,6 @@
 import type { WsEvent } from './types';
 import { isTauri, setupTauriEvents } from './tauri';
-import { getWsBase } from './client';
+import { createWsEventsTicket, getWsBase } from './client';
 
 type EventHandler = (event: WsEvent) => void;
 
@@ -10,6 +10,7 @@ export class OneBrainWs {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectDelay = 2000;
   private tauriCleanup: (() => void) | null = null;
+  private connecting = false;
 
   connect(token: string) {
     // Tauri desktop mode: use native IPC events instead of WebSocket
@@ -25,10 +26,25 @@ export class OneBrainWs {
       return;
     }
 
-    // Browser mode: WebSocket
-    if (this.ws?.readyState === WebSocket.OPEN) return;
+    // Browser mode: WebSocket. The API token stays in the Authorization header
+    // of a ticket request; the WebSocket URL carries only a single-use ticket.
+    if (this.ws?.readyState === WebSocket.OPEN || this.connecting) return;
+    if (!token) return; // no token configured yet (AuthGate/Settings)
+    this.connecting = true;
+    createWsEventsTicket(token)
+      .then((ticket) => {
+        this.connecting = false;
+        this.open(ticket, token);
+      })
+      .catch(() => {
+        this.connecting = false;
+        this.scheduleReconnect(token);
+      });
+  }
+
+  private open(ticket: string, token: string) {
     try {
-      this.ws = new WebSocket(`${getWsBase()}/ws/events?token=${encodeURIComponent(token)}`);
+      this.ws = new WebSocket(`${getWsBase()}/ws/events?ticket=${encodeURIComponent(ticket)}`);
       this.ws.onmessage = (e) => {
         try {
           const event: WsEvent = JSON.parse(e.data);

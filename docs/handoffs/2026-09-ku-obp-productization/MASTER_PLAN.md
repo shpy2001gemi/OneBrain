@@ -159,6 +159,103 @@ each with node lib/API/CLI tests and the layering check. Alternative (needs a ne
 owner decision + ADR + digests): relax the guard for `tokio` sync-only, which
 removes E6 but not E1–E5.
 
+## Upgrade workstream (UPG, D-076): Idea → Spec → Code
+
+Owner decision [D-076](DECISIONS.md) (2026-11-30) adds this workstream after the
+whole-project review. It runs in strict order: **Phase 1 Idea → G1 → Phase 2
+Spec → G2 → Phase 3 Code → G3**. Lane H hotfixes run in parallel.
+
+- **Scope tiers.**
+  - **Core:** P1, P2, P3, P8, P10, and P6 as an assistant.
+  - **Extended:** P4, advanced P7, Mobile.
+  - **Vision:** frozen and non-normative. Covers transferable P5 OBT, P9 BCI,
+    glasses, extension, bot and interplanetary work.
+- **Live state.** Kept in [PROGRESS](PROGRESS.md) only.
+- **Phase 1 outputs.** Go to `docs/vision/`.
+- **Spec changes.** Follow the normal contract rules.
+
+### Phase 1: Idea (G1 = owner approval + ≥ 2 external reviewers + ≥ 5 pilot-community interviews)
+
+The phase works from the README goals: technical TG-1..10, social SG-1..7,
+"must not become" and the core principles.
+
+| Task | Idea upgrade | Output | Acceptance |
+|---|---|---|---|
+| UPG-IDEA-01 | Goal traceability matrix | `docs/vision/GOAL_TRACEABILITY.md` | Every README goal has status, gap, upgrade ID and the spec that will satisfy it |
+| UPG-IDEA-02 | I-01 positioning: need-driven knowledge exchange | `docs/vision/WHY_ONEBRAIN.md` | Comparison with IPFS, Nostr/Negentropy, AT Protocol, SSB/Hypercore, Solid, nanopublications, Obsidian and Ocean/SourceCred; lists what OneBrain reuses and its 2–3 unique capabilities |
+| UPG-IDEA-03 | I-02 pilot community (Vietnamese practical know-how), personas, single-player value, golden journey | `docs/vision/PERSONAS_AND_GOLDEN_JOURNEY.md` | 3 personas, one journey of about 10 steps, ≥ 5 anonymised interviews |
+| UPG-IDEA-04 | I-03 progressive formalization: KU levels L0 Note / L1 Tagged / L2 Structured, `refines` and `same-as-candidate` links | Idea Charter section | First KU in under 30 s without AI |
+| UPG-IDEA-05 | I-04 Need as invitation (Open Receptor), three-ring routing, privacy budget, Assembly session | Idea Charter section | The README "missing piece" scenario expressed end to end with system objects |
+| UPG-IDEA-06 | I-05 Local Epistemic Policy and signed, subscribable Lenses; no global person score | `docs/vision/TRUST_GOVERNANCE_MODEL.md` | Two Lenses give two explainable rankings over the same data |
+| UPG-IDEA-07 | I-06 Registry governance: k-of-n `core`, `community/*`, local overlay, mapping and fork | Same file | No single key can change the meaning of an existing KU |
+| UPG-IDEA-08 | I-07 AI role: BotPrincipal as a peer; VI/EN parity | Idea Charter section | AI never publishes, adopts or withdraws on a user's behalf |
+| UPG-IDEA-09 | I-08 privacy, withdrawal, per-KU licence, local moderation, PDPD/GDPR notes | `docs/vision/LEGAL_AND_SAFETY_MODEL.md` | Every public flow answers withdrawal, abuse handling and licence |
+| UPG-IDEA-10 | I-09 economics option A: Contribution Credit; OBT only after Benefit; Vision tier | `docs/vision/ECONOMIC_MODEL_V2.md` | No README/DECISIONS/P5 contradiction remains |
+| UPG-IDEA-11 | I-10 BCI and interplanetary become design constraints; I-11 governance (RFC, ADR, bus factor ≥ 3, spec licence CC-BY-4.0) | Idea Charter sections | P9 wording becomes "design sketch, uncertified" |
+| UPG-IDEA-12 | I-12 metrics (north-star Need → Adopt rate) and README v2 | `docs/vision/IDEA_CHARTER_V2.md` (EN + VI), README.md / README.vi.md | README about 400 lines, honest status, no internal contradictions |
+
+### Phase 2: Spec (starts after G1; G2 = RFC review, external review of S-05/S-08/S-10, every MUST mapped to a test ID)
+
+- **UPG-SPEC-00: restructure the spec tree.**
+  - Create `docs/specs/INDEX.md` listing normative, historical and vision specs.
+  - Move legacy specs to `_archived/` with banners.
+  - Promote `research/WIP_*` authorities to stable, versioned specs.
+  - Fix all `file:///` links and add a link checker to CI.
+  - Resolve the ten-pillar authority-order contradictions.
+- **UPG-SPEC-01..12: new or updated specs.**
+  - S-01 `KU_PROFILE_V2`: levels, licence, language.
+  - S-02 `NEED_INVITATION_PROFILE_V1`.
+  - S-03 `ASSEMBLY_SESSION_PROFILE_V1`.
+  - S-04 `LOCAL_EPISTEMIC_POLICY_V1` and `LENS_PROFILE_V1`.
+  - S-05 `CONCEPT_REGISTRY_GOVERNANCE_V2`.
+  - S-06 `WITHDRAWAL_AND_MODERATION_V1`.
+  - S-07 `ABUSE_AND_ADMISSION_V1`: per-peer quotas, IPv6 /64.
+  - S-08 OBP/mailbox fixes: strict Ed25519, HPKE, TTL in AAD, TLS↔NodeId,
+    decoder pre-allocation cap.
+  - S-09 `CANONICAL_PROFILE_V1` corrections: RFC 7049 ordering wording, NFC.
+  - S-10 `ECONOMIC_MODEL_V2` (Vision tier): quorum `q > (N+f)/2`.
+  - S-11 `OBSERVABILITY_AND_OPERATIONS_V1`.
+  - S-12 `LOCAL_API_SECURITY_V1`.
+- **Conformance.**
+  - Every MUST gets an ID and at least one test ID.
+  - `scripts/ci/check_spec_conformance.py` fails on any unmapped MUST.
+  - TLC runs in CI per D-076 Q5.
+
+### Lane H: hotfixes (running now, per D-076 Q4)
+
+| Task | Fix | Check |
+|---|---|---|
+| UPG-H1 | OBT settlement quorum must exceed `(N+f)/2` of total weight (`onebrain-obt/src/account_chain.rs`) | Disjoint-quorum regression test |
+| UPG-H2 | One strict Ed25519 verification path, rejecting weak keys | Weak-key regression test; frozen vectors unchanged |
+| UPG-H3 | Cap canonical decoder pre-allocation by remaining input (`ku-core/src/foundation/canonical.rs`) | Allocation-bomb regression test |
+| UPG-H4 | No public default API token; generated per-node token file; Host/Origin validation; legacy query-token WebSocket removed or gated | DNS-rebinding and Origin tests |
+| UPG-H5 | `tracing_subscriber` with `RUST_LOG`; unauthenticated `/health` | Smoke test |
+| UPG-H6 | Untrack `release/`, `_export/`, `*.redb`, README PDF/DOCX; pin the toolchain; add `deny.toml` | Clean `git ls-files`; CI green |
+
+### Phase 3: Code (starts after G2; G3 = signed release, conformance ≥ 90% for Core, pilot metrics, external security review)
+
+| Task | Work |
+|---|---|
+| UPG-CODE-01 | Conformance harness: `#[spec(..)]` test mapping, `cargo xtask test-all`, proptest, fuzz targets for mailbox/relay/chunk/reachability |
+| UPG-CODE-02 | Core spine per S-01..S-06 |
+| UPG-CODE-03 | Refactor (see below) |
+| UPG-CODE-04 | Network and storage hardening per S-07/S-08: quotas, `spawn_blocking`, HPKE, single ABI runtime, event-driven tests |
+| UPG-CODE-05 | Product and release: bilingual golden journey, signed three-OS release workflow, fixed installers, OS app-data dir, backup/restore, operated relays and bootstrap (unblocks ARCH-14), SECURITY.md |
+| UPG-CODE-06 | Pilot: 20–50 users, ≥ 2 physical networks (closes D-063), opt-in metrics, feedback into the Idea Charter |
+
+UPG-CODE-03 covers:
+
+- Split `onebrain-node` and the legacy part of `ku-core`; remove the
+  `core_dna` dependency from `onebrain-core`.
+- Typed semantic pipeline: `IssueCode` enum and a single rule engine.
+- Replace source-hashing commitments with versioned contract digests.
+- Per-crate error enums.
+- `[workspace.dependencies]`.
+- Frontend: split `KuWorkflow`, add a state store and a VI locale.
+
+Extended-tier work (PoMV end to end, advanced OBKG, Mobile on devices) starts
+only after G3 pilot evidence. Vision-tier code receives bug fixes only (D-076 Q6).
+
 ## After-MVP and contributor backlog
 
 This is the central queue. Detailed existing specs/defect records stay at their
@@ -175,9 +272,9 @@ owners; the entries below link to them rather than spawning new plans.
 | Base / Registry | Simplify contributor setup and later strict release closure | Preserve existing trust/data; `Base v1 three-OS` candidate CI is green on `main` (`ci2`/`ci3`, 2026-11-25/26); [project status](../../PROJECT_STATUS.md) and runtime plan own strict production gates |
 | Mobile | Existing autonomous mobile backlog | Separate later lane under mobile AGENTS/build contract; no mobile implementation is authorized by this plan |
 | M6 — distributed KQL / Outcome / Benefit | Implement a bounded slice when that lane is selected | [Distributed runtime plan](../../research/WIP_DISTRIBUTED_RUNTIME_IMPLEMENTATION_PLAN_V2.md), sections 12–13; outside this MVP |
-| M7 — economics and wallet | Reconcile reward-policy decisions, then versioned implementation | Same runtime plan section 14 plus D-013/D-014; no production token promise in MVP |
+| M7 — economics and wallet | Vision tier per D-076 (frozen; bug fixes only) | D-076 Q2 supersedes D-014 Track A: Contribution Credit replaces encode/verify OBT minting; OBT stays Shadow Mode/non-transferable; see UPG-IDEA-10 / S-10 |
 | Foundation optional | RUN-003 remote cognition, RIB-001/002 fast-path reconciliation | [Foundation plan](../../research/ONEBRAIN_FOUNDATION_IMPLEMENTATION_PLAN_V7_1.md); do not make optional work a new MVP prerequisite |
-| Extension / bot / glasses / BCI | Later adapters/research after the working shared core demo | Existing scaffold/research; outside current MVP |
+| Extension / bot / glasses / BCI | Vision tier per D-076 (code frozen; bug fixes only) | Existing code/research kept; no new features until a later owner decision |
 
 ## Document and branch discipline
 

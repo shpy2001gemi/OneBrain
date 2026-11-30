@@ -30,6 +30,7 @@ jobs:
         shell: bash
         working-directory: src
     env:
+      RUSTUP_TOOLCHAIN: 1.88.0
       SOAK_PROFILE: ${{ inputs.profile }}
     steps:
       - uses: actions/checkout@v5

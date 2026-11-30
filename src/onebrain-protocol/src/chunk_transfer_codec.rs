@@ -1,8 +1,9 @@
 //! Chunked blob transport (`obp/blob-chunks/1`, `P2` §5) and `D-012` node-assisted
 //! content-addressed Concept Registry distribution (`obp/registry-chunks/1`, `P1` §3).
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use ku_core::blob_store::BlobCid;
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::{
     decode_canonical, encode_canonical, CanonicalError, CanonicalValue, ManifestCid,
     ResourceProfile,
@@ -559,8 +560,12 @@ pub fn verify_registry_release_descriptor(
     let key = VerifyingKey::from_bytes(&descriptor.signer_public_key)
         .map_err(|_| ChunkTransferCodecError::InvalidSignature)?;
     let preimage = registry_descriptor_signing_bytes(descriptor)?;
-    key.verify(&preimage, &Signature::from_bytes(&descriptor.signature))
-        .map_err(|_| ChunkTransferCodecError::InvalidSignature)
+    verify_ed25519_strict(
+        &key,
+        &preimage,
+        &Signature::from_bytes(&descriptor.signature),
+    )
+    .map_err(|_| ChunkTransferCodecError::InvalidSignature)
 }
 
 pub fn encode_registry_chunk_message(

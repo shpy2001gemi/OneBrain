@@ -151,7 +151,7 @@ cargo run -p onebrain-cli -- start \
 | `--api` | `false` | Bật API server cho Web Dashboard |
 | `--api-port` | `4280` | Port API server |
 | `--api-token-file` | — | File UTF-8 riêng tư chứa Bearer token (32..1024 ký tự ASCII chữ/số/`-`/`_`; xung đột với `--api-token`) |
-| `--api-token` | `onebrain-dev-token` | Token xác thực truyền trực tiếp (chỉ nên dùng cho dev nhanh; ưu tiên `--api-token-file`) |
+| `--api-token` | _(không có — tự sinh `<data-dir>/api-token`)_ | Token xác thực truyền trực tiếp (chỉ nên dùng cho dev nhanh; ưu tiên `--api-token-file`) |
 | `--ollama-url` | `http://localhost:11434` | Ollama endpoint |
 | `--model` | `qwen3:8b` | AI model |
 | `--seeds` | — | Seed nodes (comma-separated) |
@@ -194,7 +194,7 @@ cargo run -p onebrain-cli -- start \
 cargo run -p onebrain-cli -- start --api --api-token-file "<path/to/api-token.txt>"
 ```
 
-> **⚠️ Quan trọng**: Ưu tiên `--api-token-file` (chứa đúng một token UTF-8 dài 32..1024 ký tự ASCII chữ/số/`-`/`_`, không đi cùng `--api-token`) cho cả `onebrain start --api` lẫn các lệnh client CLI (`onebrain ku`, `onebrain obp`, `onebrain need`, `onebrain pomv`, `onebrain vnext`, ưu tiên trước `ONEBRAIN_API_TOKEN`) để token không lộ trong lịch sử shell hay đối số tiến trình. Token mặc định khi chạy `onebrain start --api` dev nhanh không cờ là `onebrain-dev-token` (hoặc `--api-token "..."`). Host CLI không in giá trị Bearer token thô ra stdout.
+> **⚠️ Quan trọng**: Ưu tiên `--api-token-file` (chứa đúng một token UTF-8 dài 32..1024 ký tự ASCII chữ/số/`-`/`_`, không đi cùng `--api-token`) cho cả `onebrain start --api` lẫn các lệnh client CLI (`onebrain ku`, `onebrain obp`, `onebrain need`, `onebrain pomv`, `onebrain vnext`, ưu tiên trước `ONEBRAIN_API_TOKEN`) để token không lộ trong lịch sử shell hay đối số tiến trình. Khi chạy `onebrain start --api` không có cờ token, node tự sinh một token ngẫu nhiên một lần và lưu ở `<data-dir>/api-token` (UPG-H4, D-076); chỉ đường dẫn file được in ra. Host CLI không in giá trị Bearer token thô ra stdout.
 
 ### 4.2. API Server bind
 
@@ -468,7 +468,7 @@ cargo run -p onebrain-cli -- start --api
 
 > CLI REPL + API server chạy cùng process, chia sẻ cùng 1 node.
 > API endpoint: `http://127.0.0.1:4280`
-> Token mặc định: `onebrain-dev-token`
+> Token: nội dung file `<data-dir>/api-token` (tự sinh ở lần đầu chạy `--api`)
 
 ### Bước 3: Khởi động Web Dashboard
 

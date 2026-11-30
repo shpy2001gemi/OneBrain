@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::NodeId;
 use ku_net::vnext_reachability_crypto::{
     possession_challenge_digest, possession_proof_signing_bytes,
@@ -825,17 +826,18 @@ impl RelayProductionService {
             return Err(RelayDataPlaneError::InvalidAssociation);
         }
         let signature = Signature::from_bytes(&request.initiator_signature);
-        VerifyingKey::from_bytes(&initiator.client_public_key())
-            .map_err(|_| RelayDataPlaneError::IdentityMismatch)?
-            .verify(
-                &connectivity_signing_bytes(
-                    &ConnectivitySignalingV1::RelayConnectRequest(request.clone()),
-                    ConnectivitySignatureRoleV1::RelayConnectInitiator,
-                )
-                .map_err(|_| RelayDataPlaneError::InvalidEnvelope)?,
-                &signature,
+        let key = VerifyingKey::from_bytes(&initiator.client_public_key())
+            .map_err(|_| RelayDataPlaneError::IdentityMismatch)?;
+        verify_ed25519_strict(
+            &key,
+            &connectivity_signing_bytes(
+                &ConnectivitySignalingV1::RelayConnectRequest(request.clone()),
+                ConnectivitySignatureRoleV1::RelayConnectInitiator,
             )
-            .map_err(|_| RelayDataPlaneError::IdentityMismatch)
+            .map_err(|_| RelayDataPlaneError::InvalidEnvelope)?,
+            &signature,
+        )
+        .map_err(|_| RelayDataPlaneError::IdentityMismatch)
     }
 
     async fn forward_opaque(

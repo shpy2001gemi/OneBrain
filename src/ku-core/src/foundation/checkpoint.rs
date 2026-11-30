@@ -8,7 +8,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+
+use super::ed25519_strict::verify_ed25519_strict;
 
 use super::authority::FeedAuthorityDecision;
 use super::canonical::{
@@ -231,7 +233,7 @@ pub fn decode_feed_checkpoint(
         .map_err(|_| CheckpointError::SignatureDomain)?;
     let key = VerifyingKey::from_bytes(&signer.signed.inception.feed_public_key)
         .map_err(|_| CheckpointError::SignatureInvalid)?;
-    key.verify(&message, &Signature::from_bytes(&signature))
+    verify_ed25519_strict(&key, &message, &Signature::from_bytes(&signature))
         .map_err(|_| CheckpointError::SignatureInvalid)?;
     let signed = SignedFeedCheckpoint {
         body,

@@ -121,7 +121,7 @@ AFTER INSTALL:
   onebrain start --api
   OR double-click "OneBrain Dashboard.bat"
   Open http://localhost:4280
-  Token: onebrain-dev-token
+  Token: see <data-dir>\api-token (default .\onebrain_data\api-token, created on first start --api)
 
 UNINSTALL:
   Right-click uninstall.ps1 → "Run with PowerShell"
@@ -146,7 +146,7 @@ INSTALL:
 AFTER INSTALL:
   onebrain-dashboard
   Open http://localhost:4280
-  Token: onebrain-dev-token
+  Token: see <data-dir>\api-token (default .\onebrain_data\api-token, created on first start --api)
 
 UNINSTALL:
   chmod +x uninstall.sh

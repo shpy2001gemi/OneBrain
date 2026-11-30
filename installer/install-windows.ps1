@@ -74,5 +74,5 @@ Write-Host 'Or run directly:' -ForegroundColor White
 Write-Host "  onebrain start --api --web-dir `"$InstallWeb`"" -ForegroundColor Yellow
 Write-Host ''
 Write-Host 'Then open: http://localhost:4280' -ForegroundColor Yellow
-Write-Host 'Token: onebrain-dev-token' -ForegroundColor Yellow
+Write-Host 'Token: see <data-dir>\api-token (default .\onebrain_data\api-token, created on first start --api)' -ForegroundColor Yellow
 Write-Host '================================================' -ForegroundColor Cyan

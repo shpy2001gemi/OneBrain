@@ -7,7 +7,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+
+use super::ed25519_strict::verify_ed25519_strict;
 
 use super::authority::FeedAuthorityDecision;
 use super::canonical::{encode_canonical, CanonicalError, CanonicalValue, ResourceProfile};
@@ -353,7 +355,7 @@ pub fn validate_custody_receipt(
         .map_err(|_| CompactionError::InvalidCustody)?;
     let key = VerifyingKey::from_bytes(&custodian.signed.inception.feed_public_key)
         .map_err(|_| CompactionError::InvalidCustody)?;
-    key.verify(&message, &Signature::from_bytes(&signed.signature))
+    verify_ed25519_strict(&key, &message, &Signature::from_bytes(&signed.signature))
         .map_err(|_| CompactionError::InvalidCustody)?;
     let signed_value = CanonicalValue::Map(vec![
         (0, CanonicalValue::Bytes(body_bytes)),

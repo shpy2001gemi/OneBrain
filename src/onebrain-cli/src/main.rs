@@ -97,13 +97,11 @@ enum Commands {
         /// API server port (default: 4280)
         #[arg(long, default_value_t = 4280)]
         api_port: u16,
-        /// API Bearer token for authentication (prefer --api-token-file to avoid shell/argv exposure)
-        #[arg(
-            long,
-            default_value = DEFAULT_API_TOKEN,
-            conflicts_with = "api_token_file"
-        )]
-        api_token: String,
+        /// API Bearer token for authentication (prefer --api-token-file to avoid
+        /// shell/argv exposure). Without --api-token/--api-token-file, `--api`
+        /// generates a random token once and keeps it in `<data-dir>/api-token`.
+        #[arg(long, conflicts_with = "api_token_file")]
+        api_token: Option<String>,
         /// Private UTF-8 file containing the API Bearer token (32..1024 ASCII letters,
         /// digits, '-' or '_'). Conflicts with --api-token; never printed on stdout.
         #[arg(long, value_name = "PATH", conflicts_with = "api_token")]
@@ -204,9 +202,30 @@ fn generate_peer_id() -> String {
         .collect()
 }
 
+/// Default log filter when `RUST_LOG` is unset: `info` for OneBrain crates,
+/// `warn` for dependencies.
+const DEFAULT_LOG_FILTER: &str = "warn,onebrain=info,onebrain_cli=info,onebrain_node=info,\
+    onebrain_api=info,onebrain_core=info,onebrain_base_contract=info,onebrain_archive=info,\
+    onebrain_blob_store=info,onebrain_legacy_ku_store=info,onebrain_obt=info,\
+    onebrain_protocol=info,onebrain_relay=info,ku_core=info,ku_net=info,ku_kql=info,ku_ai=info,\
+    ku_encoder=info,ku_mediator=info";
+
+/// Install the process-wide `tracing` subscriber writing to stderr (UPG-H5).
+/// `RUST_LOG` overrides [`DEFAULT_LOG_FILTER`]; an invalid `RUST_LOG` falls
+/// back to the default instead of silencing logs.
+fn init_tracing() {
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new(DEFAULT_LOG_FILTER));
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_writer(std::io::stderr)
+        .try_init();
+}
+
 #[tokio::main]
 async fn main() {
     let args = CliArgs::parse();
+    init_tracing();
 
     if args.version {
         if args.verbose {
@@ -316,7 +335,8 @@ async fn main() {
             }
             // Read and validate --api-token-file before anything touches data_dir,
             // Registry or Vault key; never print token bytes or private paths.
-            let (api_token, api_token_from_file) =
+            // A missing token is generated/reused only after data_dir exists.
+            let explicit_api_token =
                 match resolve_start_api_token(api_token, api_token_file.as_deref()) {
                     Ok(resolved) => resolved,
                     Err(error) => {
@@ -324,7 +344,6 @@ async fn main() {
                         std::process::exit(1);
                     }
                 };
-            let api_token_is_default = !api_token_from_file && api_token == DEFAULT_API_TOKEN;
             #[cfg(feature = "vnext-network-runtime")]
             let vnext_dependencies = if vnext.requested() {
                 match cli::vnext::prepare_runtime_dependencies(&data_dir) {
@@ -390,6 +409,21 @@ async fn main() {
                 std::process::exit(2);
             }
             std::fs::create_dir_all(&config.data_dir).expect("Failed to create data directory");
+            let (api_token, api_token_source) = match explicit_api_token {
+                Some(resolved) => resolved,
+                None if api => match load_or_create_data_dir_api_token(&config.data_dir) {
+                    Ok((token, path, created)) => {
+                        (token, ApiTokenSource::DataDirFile { path, created })
+                    }
+                    Err(error) => {
+                        eprintln!("{error}");
+                        std::process::exit(1);
+                    }
+                },
+                // No API listener: the in-process REPL only needs a private,
+                // never-persisted host proof.
+                None => (generate_api_token(), ApiTokenSource::Ephemeral),
+            };
 
             println!("\u{2554}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2550}\u{2557}");
             println!("\u{2551}       OneBrain Node Starting...      \u{2551}");
@@ -639,10 +673,7 @@ async fn main() {
                     }
                 });
                 println!("  ✓ API server started on http://127.0.0.1:{}", api_port);
-                println!(
-                    "{}",
-                    api_token_banner(api_token_from_file, api_token_is_default)
-                );
+                println!("{}", api_token_banner(&api_token_source));
                 #[cfg(feature = "base-v1")]
                 if ku_enabled {
                     #[cfg(feature = "vnext-network-runtime")]
@@ -713,7 +744,8 @@ fn exit_on_client_error(result: Result<(), String>) {
     }
 }
 
-const DEFAULT_API_TOKEN: &str = "onebrain-dev-token";
+/// File name of the generated local API token inside `--data-dir` (UPG-H4).
+const DATA_DIR_API_TOKEN_FILE: &str = "api-token";
 pub(crate) const API_TOKEN_ENV: &str = "ONEBRAIN_API_TOKEN";
 
 pub(crate) const CLIENT_API_TOKEN_MISSING: &str =
@@ -737,14 +769,107 @@ pub(crate) const API_TOKEN_INVALID: &str =
     of 32..1024 ASCII letters, digits, '-' or '_' after trimming surrounding whitespace, without \
     quotes or JSON.";
 
-/// Resolve the `onebrain start` API token before touching `data_dir` or custody.
+/// Where the `onebrain start` API token came from (drives the redacted banner).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ApiTokenSource {
+    /// `--api-token-file PATH`.
+    ExplicitFile,
+    /// `--api-token TOKEN`.
+    Inline,
+    /// Generated on first `--api` start and reused from `<data-dir>/api-token`.
+    DataDirFile { path: PathBuf, created: bool },
+    /// No API listener: random in-memory proof for the local REPL only.
+    Ephemeral,
+}
+
+/// Resolve an explicit `onebrain start` API token before touching `data_dir`
+/// or custody. `Ok(None)` means no token was supplied; the caller generates or
+/// reuses `<data-dir>/api-token` once `data_dir` exists.
 fn resolve_start_api_token(
-    api_token: String,
+    api_token: Option<String>,
     api_token_file: Option<&std::path::Path>,
-) -> Result<(String, bool), &'static str> {
-    match api_token_file {
-        Some(path) => Ok((load_api_token_file(path)?, true)),
-        None => Ok((api_token, false)),
+) -> Result<Option<(String, ApiTokenSource)>, &'static str> {
+    match (api_token, api_token_file) {
+        (_, Some(path)) => Ok(Some((
+            load_api_token_file(path)?,
+            ApiTokenSource::ExplicitFile,
+        ))),
+        (Some(inline), None) => Ok(Some((inline, ApiTokenSource::Inline))),
+        (None, None) => Ok(None),
+    }
+}
+
+/// 32 random bytes from the OS CSPRNG as unpadded base64url (43 characters,
+/// within the `--api-token-file` alphabet and length bounds).
+fn generate_api_token() -> String {
+    use base64::Engine;
+    use rand::RngCore;
+    let mut bytes = zeroize::Zeroizing::new([0u8; 32]);
+    rand::rngs::OsRng.fill_bytes(&mut bytes[..]);
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(&bytes[..])
+}
+
+/// Reuse `<data_dir>/api-token`, or create it with a fresh random token
+/// (mode 0600 on Unix; inherits the data directory ACL on Windows). Returns the
+/// token, the file path and whether the file was created by this call. Never
+/// overwrites an existing file and never includes token bytes in errors.
+fn load_or_create_data_dir_api_token(
+    data_dir: &std::path::Path,
+) -> Result<(String, PathBuf, bool), String> {
+    use std::io::Write;
+    let path = data_dir.join(DATA_DIR_API_TOKEN_FILE);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    match options.open(&path) {
+        Ok(mut file) => {
+            let token = generate_api_token();
+            let written = file
+                .write_all(format!("{token}\n").as_bytes())
+                .and_then(|()| file.sync_all());
+            if written.is_err() {
+                drop(file);
+                let _ = std::fs::remove_file(&path);
+                return Err(format!(
+                    "api_token_file_write_failed: cannot write the generated API token to {}; \
+                    check data directory permissions or pass --api-token-file.",
+                    path.display()
+                ));
+            }
+            Ok((token, path, true))
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                if let Ok(meta) = std::fs::metadata(&path) {
+                    if meta.permissions().mode() & 0o077 != 0 {
+                        eprintln!(
+                            "  ⚠ {} is readable by other users; run `chmod 600` on it.",
+                            path.display()
+                        );
+                    }
+                }
+            }
+            let token = load_api_token_file(&path).map_err(|_| {
+                format!(
+                    "api_token_file_invalid: {} exists but does not contain a valid API token \
+                    (32..1024 ASCII letters, digits, '-' or '_'). Delete it to generate a new \
+                    token, or pass --api-token-file.",
+                    path.display()
+                )
+            })?;
+            Ok((token, path, false))
+        }
+        Err(_) => Err(format!(
+            "api_token_file_write_failed: cannot create {}; check data directory permissions \
+            or pass --api-token-file.",
+            path.display()
+        )),
     }
 }
 
@@ -808,15 +933,30 @@ pub(crate) fn load_api_token_file(path: &std::path::Path) -> Result<String, &'st
     Ok(token)
 }
 
-/// Startup auth banner for `onebrain start --api`; takes only flags so raw
-/// token bytes and private file paths can never be printed to stdout.
-fn api_token_banner(from_file: bool, is_default: bool) -> &'static str {
-    if from_file {
-        "  ✓ Auth: Bearer token loaded from --api-token-file (not printed)"
-    } else if is_default {
-        "  ✓ Auth: default dev Bearer token active (not printed; pass --api-token-file for private custody)"
-    } else {
-        "  ✓ Auth: Bearer token set via --api-token (not printed; prefer --api-token-file)"
+/// Startup auth banner for `onebrain start --api`; raw token bytes are never
+/// printed — only the token file location for a generated token.
+fn api_token_banner(source: &ApiTokenSource) -> String {
+    match source {
+        ApiTokenSource::ExplicitFile => {
+            "  ✓ Auth: Bearer token loaded from --api-token-file (not printed)".to_owned()
+        }
+        ApiTokenSource::Inline => {
+            "  ✓ Auth: Bearer token set via --api-token (not printed; prefer --api-token-file)"
+                .to_owned()
+        }
+        ApiTokenSource::DataDirFile { path, created } => format!(
+            "  ✓ Auth: Bearer token {} {} (not printed; paste the file contents into the Web \
+            Dashboard or pass it with --api-token-file)",
+            if *created {
+                "generated and saved to"
+            } else {
+                "loaded from"
+            },
+            path.display()
+        ),
+        ApiTokenSource::Ephemeral => {
+            "  ✓ Auth: in-memory Bearer token for this session (not printed)".to_owned()
+        }
     }
 }
 
@@ -1204,7 +1344,7 @@ mod vnext_command_tests {
         else {
             panic!()
         };
-        assert_eq!(api_token, DEFAULT_API_TOKEN);
+        assert!(api_token.is_none(), "no built-in default token");
         assert!(api_token_file.is_none());
 
         let with_file = CliArgs::try_parse_from([
@@ -1236,7 +1376,7 @@ mod vnext_command_tests {
 
         let root = tempfile::tempdir().unwrap();
         let missing = root.path().join("private-missing-canary.txt");
-        let err = resolve_start_api_token(DEFAULT_API_TOKEN.into(), Some(&missing)).unwrap_err();
+        let err = resolve_start_api_token(None, Some(&missing)).unwrap_err();
         assert_eq!(err, API_TOKEN_UNREADABLE);
         assert!(!err.contains("canary"));
 
@@ -1251,8 +1391,7 @@ mod vnext_command_tests {
             (vec![b'a'; 1025], API_TOKEN_TOO_LARGE),
         ] {
             std::fs::write(&token_path, &bytes).unwrap();
-            let err =
-                resolve_start_api_token(DEFAULT_API_TOKEN.into(), Some(&token_path)).unwrap_err();
+            let err = resolve_start_api_token(None, Some(&token_path)).unwrap_err();
             assert_eq!(err, expected);
             assert!(!err.contains("canary"));
             assert!(!err.contains(&root.path().display().to_string()));
@@ -1261,27 +1400,85 @@ mod vnext_command_tests {
 
         let valid = "synthetic-private-token-canary-1234567890";
         std::fs::write(&token_path, format!(" \r\n{valid}\t ")).unwrap();
-        let (loaded, from_file) =
-            resolve_start_api_token(DEFAULT_API_TOKEN.into(), Some(&token_path)).unwrap();
-        assert!(from_file);
+        let (loaded, source) = resolve_start_api_token(None, Some(&token_path))
+            .unwrap()
+            .unwrap();
+        assert_eq!(source, ApiTokenSource::ExplicitFile);
         assert_eq!(loaded, valid);
 
         std::fs::write(&token_path, vec![b'a'; 1024]).unwrap();
         assert_eq!(load_api_token_file(&token_path).unwrap().len(), 1024);
 
-        let (inline, from_file) = resolve_start_api_token("inline-secret".into(), None).unwrap();
-        assert!(!from_file);
+        let (inline, source) = resolve_start_api_token(Some("inline-secret".into()), None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(source, ApiTokenSource::Inline);
         assert_eq!(inline, "inline-secret");
+        assert_eq!(resolve_start_api_token(None, None).unwrap(), None);
 
-        for (from_file, is_default) in [(true, false), (false, true), (false, false)] {
-            let banner = api_token_banner(from_file, is_default);
-            assert!(!banner.contains(DEFAULT_API_TOKEN));
+        let generated_path = root.path().join("api-token");
+        for source in [
+            ApiTokenSource::ExplicitFile,
+            ApiTokenSource::Inline,
+            ApiTokenSource::DataDirFile {
+                path: generated_path.clone(),
+                created: true,
+            },
+            ApiTokenSource::Ephemeral,
+        ] {
+            let banner = api_token_banner(&source);
+            assert!(!banner.contains("onebrain-dev-token"));
             assert!(!banner.contains(valid));
             assert!(!banner.contains("inline-secret"));
         }
-        assert!(api_token_banner(true, false).contains("--api-token-file"));
-        assert!(api_token_banner(false, true).contains("default dev Bearer token"));
-        assert!(api_token_banner(false, false).contains("--api-token"));
+        assert!(api_token_banner(&ApiTokenSource::ExplicitFile).contains("--api-token-file"));
+        assert!(api_token_banner(&ApiTokenSource::Inline).contains("--api-token"));
+        let generated = api_token_banner(&ApiTokenSource::DataDirFile {
+            path: generated_path.clone(),
+            created: true,
+        });
+        assert!(generated.contains(&generated_path.display().to_string()));
+        assert!(generated.contains("generated"));
+    }
+
+    #[test]
+    fn missing_api_token_is_generated_once_in_data_dir_and_reused() {
+        let root = tempfile::tempdir().unwrap();
+        let (token, path, created) = load_or_create_data_dir_api_token(root.path()).unwrap();
+        assert!(created);
+        assert_eq!(path, root.path().join(DATA_DIR_API_TOKEN_FILE));
+        assert_eq!(token.len(), 43, "32 random bytes as unpadded base64url");
+        assert_ne!(token, "onebrain-dev-token");
+        // The persisted file satisfies the --api-token-file contract.
+        assert_eq!(load_api_token_file(&path).unwrap(), token);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+
+        // Subsequent starts reuse the same token; nothing is regenerated.
+        let (again, again_path, created_again) =
+            load_or_create_data_dir_api_token(root.path()).unwrap();
+        assert!(!created_again);
+        assert_eq!(again_path, path);
+        assert_eq!(again, token);
+
+        // A different data dir gets an independent random token.
+        let other = tempfile::tempdir().unwrap();
+        let (other_token, _, _) = load_or_create_data_dir_api_token(other.path()).unwrap();
+        assert_ne!(other_token, token);
+
+        // A corrupt file is never silently overwritten and is not echoed.
+        std::fs::write(&path, "short-private-canary").unwrap();
+        let err = load_or_create_data_dir_api_token(root.path()).unwrap_err();
+        assert!(err.starts_with("api_token_file_invalid"));
+        assert!(!err.contains("short-private-canary"));
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "short-private-canary"
+        );
     }
 
     #[test]

@@ -661,7 +661,7 @@ OneBrain/
 ├── formal/tla/               # Các bounded formal model TLA+
 ├── scripts/                  # Công cụ kiểm tra contract/layering/mobile, bootstrap DEV-ONLY & Base
 ├── installer/                # Script đóng gói và cài đặt theo nền tảng
-└── release/                  # Các artifact phát hành và qualification
+└── release/                  # Gói phát hành build cục bộ (không track trong Git; UPG-H6)
 ```
 
 ---

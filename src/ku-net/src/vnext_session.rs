@@ -2,7 +2,8 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::NodeId;
 use onebrain_protocol::{
     encode_session_message, session_signing_bytes, SelectiveFeedProof, SessionCapability,
@@ -369,7 +370,8 @@ fn verify_signature(
     message: &SessionHandshakeMessage,
 ) -> Result<(), SessionError> {
     let key = VerifyingKey::from_bytes(public_key).map_err(|_| SessionError::InvalidPublicKey)?;
-    key.verify(
+    verify_ed25519_strict(
+        &key,
         &signature_preimage(message)?,
         &Signature::from_bytes(&signature),
     )
@@ -540,6 +542,34 @@ mod tests {
                 .unwrap_err(),
             SessionError::TranscriptMismatch
         );
+    }
+
+    #[test]
+    fn weak_small_order_principal_key_cannot_forge_hello() {
+        // UPG-H2: identity point (small-order key) + (R = identity, s = 0)
+        // satisfies the lax cofactorless equation for every message.
+        let mut weak_key = [0u8; 32];
+        weak_key[0] = 1;
+        let mut forged_signature = [0u8; 64];
+        forged_signature[0] = 1;
+        let (hello, ..) = handshake(Vec::new(), Vec::new());
+        let mut forged = hello.clone();
+        forged.node = principal_node_id(&weak_key);
+        forged.node_public_key = weak_key;
+        forged.signature = forged_signature;
+        let preimage = signature_preimage(&SessionHandshakeMessage::Hello(forged.clone())).unwrap();
+        let lax_key = VerifyingKey::from_bytes(&weak_key).unwrap();
+        assert!(ed25519_dalek::Verifier::verify(
+            &lax_key,
+            &preimage,
+            &Signature::from_bytes(&forged_signature)
+        )
+        .is_ok());
+        assert_eq!(
+            verify_hello(&forged, [3; 32]).unwrap_err(),
+            SessionError::InvalidSignature
+        );
+        assert!(verify_hello(&hello, [3; 32]).is_ok());
     }
 
     #[test]

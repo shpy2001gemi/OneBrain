@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+
+use super::ed25519_strict::verify_ed25519_strict;
 
 use super::authority::FeedAuthorityDecision;
 use super::canonical::{
@@ -374,7 +376,7 @@ fn validate_signed_authority(
         signature_message(domain, &unsigned).map_err(|_| ProviderRecordError::SignatureDomain)?;
     let key = VerifyingKey::from_bytes(&signer.signed.inception.feed_public_key)
         .map_err(|_| ProviderRecordError::SignatureInvalid)?;
-    key.verify(&message, &Signature::from_bytes(&signature))
+    verify_ed25519_strict(&key, &message, &Signature::from_bytes(&signature))
         .map_err(|_| ProviderRecordError::SignatureInvalid)
 }
 

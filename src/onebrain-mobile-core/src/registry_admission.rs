@@ -1,7 +1,8 @@
 use std::io::Cursor;
 
 use ciborium::value::Value;
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use serde::{Deserialize, Serialize};
 use unicode_normalization::is_nfc;
 
@@ -1275,8 +1276,7 @@ fn verify_signature(
 ) -> Result<(), MobileCoreError> {
     let verifying_key = VerifyingKey::from_bytes(&key.verifying_key)
         .map_err(|error| registry_trust(format!("invalid Ed25519 trust key: {error}")))?;
-    verifying_key
-        .verify(message, &Signature::from_bytes(signature))
+    verify_ed25519_strict(&verifying_key, message, &Signature::from_bytes(signature))
         .map_err(|_| registry_trust(format!("{label} signature verification failed")))
 }
 

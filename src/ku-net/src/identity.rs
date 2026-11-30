@@ -5,7 +5,8 @@
 
 use crate::error::IdentityError;
 use blake3;
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use rand::rngs::OsRng;
 use std::fmt;
 
@@ -128,7 +129,7 @@ impl KeyPair {
 
     /// Verify a signature against this keypair's public key.
     pub fn verify(&self, message: &[u8], signature: &Signature) -> bool {
-        self.public_key().verify(message, signature).is_ok()
+        verify_ed25519_strict(&self.public_key(), message, signature).is_ok()
     }
 
     /// Get the raw public key bytes (32 bytes).
@@ -220,7 +221,7 @@ pub fn verify_signature(pubkey_bytes: &[u8; 32], message: &[u8], signature: &[u8
         return false;
     };
     let signature = Signature::from_bytes(signature);
-    verifying_key.verify(message, &signature).is_ok()
+    verify_ed25519_strict(&verifying_key, message, &signature).is_ok()
 }
 
 // ─── DID Format (SPEC A §1.2) ─────────────────────────────────────────────

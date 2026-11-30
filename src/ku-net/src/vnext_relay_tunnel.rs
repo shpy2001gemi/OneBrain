@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 use std::time::{Duration, Instant};
 
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
 use quinn::udp::{EcnCodepoint, RecvMeta, Transmit};
 use quinn::{AsyncUdpSocket, ClientConfig, Endpoint, UdpPoller};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -1527,8 +1527,12 @@ fn verify_relay_control_signature(
     let preimage =
         relay_control_signing_bytes(value, role).map_err(|_| OuterRelayIoError::Handshake)?;
     let key = VerifyingKey::from_bytes(&public_key).map_err(|_| OuterRelayIoError::Handshake)?;
-    key.verify(&preimage, &Signature::from_bytes(&signature))
-        .map_err(|_| OuterRelayIoError::Handshake)
+    ku_core::foundation::ed25519_strict::verify_ed25519_strict(
+        &key,
+        &preimage,
+        &Signature::from_bytes(&signature),
+    )
+    .map_err(|_| OuterRelayIoError::Handshake)
 }
 
 fn install_aws_lc_provider() -> Result<(), OuterRelayIoError> {

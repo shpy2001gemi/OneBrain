@@ -92,7 +92,7 @@ function NotificationPrefsPanel() {
 }
 
 export function SettingsPage() {
-  const [token, setToken] = useState(localStorage.getItem('ob_api_token') || 'onebrain-dev-token');
+  const [token, setToken] = useState(localStorage.getItem('ob_api_token') || '');
   const [ollamaUrl] = useState('http://localhost:11434');
   const [models, setModels] = useState<OllamaModel[]>([]);
   const [currentModel, setCurrentModel] = useState('');

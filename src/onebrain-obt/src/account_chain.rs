@@ -414,7 +414,13 @@ pub struct SettlementDomainValidator {
     pub weight: u64,
 }
 
-/// Named closed quorum settlement domain manifest (`>= 2f + 1` threshold weight).
+/// Named closed quorum settlement domain manifest.
+///
+/// The finality threshold is a strict BFT majority of the **total** validator
+/// weight `N` given fault weight `f`: `q = floor((N + f) / 2) + 1`
+/// (UPG-H1, D-076). Any two quorums then overlap in more than `f` weight, so
+/// two disjoint honest-looking quorums can never finalize conflicting
+/// checkpoints. For the minimal domain `N = 3f + 1` this equals `2f + 1`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettlementDomainManifest {
     pub domain_id: [u8; 32],
@@ -423,8 +429,19 @@ pub struct SettlementDomainManifest {
 }
 
 impl SettlementDomainManifest {
+    /// Saturating sum of validator weights (`N`).
+    pub fn total_weight(&self) -> u64 {
+        self.validators
+            .iter()
+            .fold(0u64, |acc, v| acc.saturating_add(v.weight))
+    }
+
+    /// Strict BFT quorum `floor((N + f) / 2) + 1` over total weight `N`.
     pub fn quorum_weight(&self) -> u64 {
-        self.fault_weight_f.saturating_mul(2).saturating_add(1)
+        let total = u128::from(self.total_weight());
+        let f = u128::from(self.fault_weight_f);
+        let q = (total + f) / 2 + 1;
+        u64::try_from(q).unwrap_or(u64::MAX)
     }
 
     pub fn validate(&self) -> Result<(), AccountChainError> {
@@ -1451,5 +1468,78 @@ impl AccountChainEngine {
             checkpoint,
         );
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod quorum_tests {
+    use super::*;
+
+    fn manifest(weights: &[u64], f: u64) -> SettlementDomainManifest {
+        SettlementDomainManifest {
+            domain_id: [0xD1; 32],
+            fault_weight_f: f,
+            validators: weights
+                .iter()
+                .enumerate()
+                .map(|(i, w)| SettlementDomainValidator {
+                    validator_actor: ActorId::from_bytes([i as u8 + 1; 32]),
+                    validator_feed: FeedId::from_bytes([i as u8 + 101; 32]),
+                    public_key: [0; 32],
+                    weight: *w,
+                })
+                .collect(),
+        }
+    }
+
+    /// UPG-H1 regression: with N = 10 equal validators and f = 1 the old
+    /// `2f + 1 = 3` threshold let two disjoint groups of three finalize
+    /// conflicting checkpoints. The quorum must now be `floor((10+1)/2)+1 = 6`.
+    #[test]
+    fn oversized_domain_requires_strict_majority_not_2f_plus_1() {
+        let m = manifest(&[1; 10], 1);
+        m.validate().unwrap();
+        assert_eq!(m.quorum_weight(), 6);
+        // Two disjoint signer sets can never both reach quorum.
+        assert!(2 * m.quorum_weight() > m.total_weight() + m.fault_weight_f);
+    }
+
+    #[test]
+    fn minimal_bft_domain_keeps_2f_plus_1() {
+        for f in 0..20u64 {
+            let n = 3 * f + 1;
+            let m = manifest(&vec![1; n as usize], f);
+            m.validate().unwrap();
+            assert_eq!(m.quorum_weight(), 2 * f + 1, "f={f}");
+        }
+    }
+
+    /// Safety (any two quorums overlap in more than `f` weight) and liveness
+    /// (honest weight `N - f` can still reach quorum) for all valid domains.
+    #[test]
+    fn quorum_is_safe_and_live_for_all_valid_domains() {
+        for f in 0..12u64 {
+            for n in (3 * f + 1)..(3 * f + 40) {
+                let m = manifest(&vec![1; n as usize], f);
+                m.validate().unwrap();
+                let q = m.quorum_weight();
+                assert!(2 * q > n + f, "safety n={n} f={f} q={q}");
+                assert!(q <= n - f, "liveness n={n} f={f} q={q}");
+            }
+        }
+    }
+
+    #[test]
+    fn weighted_domain_uses_total_weight() {
+        // N = 2 + 3 + 5 = 10, f = 3 => q = floor(13 / 2) + 1 = 7.
+        let m = manifest(&[2, 3, 5], 3);
+        m.validate().unwrap();
+        assert_eq!(m.quorum_weight(), 7);
+    }
+
+    #[test]
+    fn huge_weights_do_not_overflow() {
+        let m = manifest(&[u64::MAX / 2, u64::MAX / 2], 1);
+        assert!(m.quorum_weight() > u64::MAX / 2);
     }
 }

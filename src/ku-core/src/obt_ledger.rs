@@ -248,7 +248,8 @@ impl TransferBlock {
     /// - `InvalidSignatureLength` if signature is not 64 bytes
     /// - `InvalidSignature` if the public key is invalid or signature doesn't verify
     pub fn validate_signature(&self, pubkey: &[u8; 32]) -> Result<(), LedgerError> {
-        use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+        use crate::foundation::ed25519_strict::verify_ed25519_strict;
+        use ed25519_dalek::{Signature, VerifyingKey};
 
         if self.signature.len() != 64 {
             return Err(LedgerError::InvalidSignatureLength {
@@ -266,8 +267,7 @@ impl TransferBlock {
         let signature = Signature::from_bytes(&sig_bytes);
 
         let payload = self.signing_payload();
-        verifying_key
-            .verify(&payload, &signature)
+        verify_ed25519_strict(&verifying_key, &payload, &signature)
             .map_err(|_| LedgerError::InvalidSignature)
     }
 

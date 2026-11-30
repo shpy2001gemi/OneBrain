@@ -3,7 +3,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+
+use super::ed25519_strict::verify_ed25519_strict;
 
 use super::authority::FeedAuthorityDecision;
 use super::canonical::{
@@ -102,7 +104,7 @@ pub fn authenticate_delegation_permit(
         .map_err(|_| PermitValidationError::SignatureDomain)?;
     let key = VerifyingKey::from_bytes(&signer.signed.inception.feed_public_key)
         .map_err(|_| PermitValidationError::SignatureInvalid)?;
-    key.verify(&message, &Signature::from_bytes(&signature))
+    verify_ed25519_strict(&key, &message, &Signature::from_bytes(&signature))
         .map_err(|_| PermitValidationError::SignatureInvalid)?;
 
     let authority_frontier = match key_state.evaluate(signer) {

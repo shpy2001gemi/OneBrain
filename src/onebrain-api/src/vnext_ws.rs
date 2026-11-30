@@ -1160,7 +1160,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn legacy_websocket_path_keeps_its_existing_query_token_contract() {
+    async fn legacy_websocket_path_requires_a_single_use_bearer_minted_ticket() {
         let directory = tempfile::tempdir().unwrap();
         let node = test_node(&directory).await;
         let server = ApiServer::new(node, "legacy-ws-token".into(), 0);
@@ -1170,11 +1170,39 @@ mod tests {
             axum::serve(listener, server.build_router()).await.unwrap();
         });
 
-        let accepted =
+        // The long-lived API token is no longer accepted in the query string.
+        let token_in_query =
             connect_async(format!("ws://{address}/ws/events?token=legacy-ws-token")).await;
+        assert!(token_in_query.is_err());
+        assert!(connect_async(format!("ws://{address}/ws/events"))
+            .await
+            .is_err());
+
+        let client = reqwest::Client::new();
+        let unauthenticated = client
+            .post(format!("http://{address}/api/ws/events/tickets"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(unauthenticated.status(), StatusCode::UNAUTHORIZED);
+
+        let minted: serde_json::Value = client
+            .post(format!("http://{address}/api/ws/events/tickets"))
+            .bearer_auth("legacy-ws-token")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let ticket = minted["data"]["ticket"].as_str().unwrap().to_owned();
+        assert!(ticket.starts_with("obl1."));
+        assert!(!ticket.contains("legacy-ws-token"));
+
+        let accepted = connect_async(format!("ws://{address}/ws/events?ticket={ticket}")).await;
         assert!(accepted.is_ok());
-        let rejected = connect_async(format!("ws://{address}/ws/events")).await;
-        assert!(rejected.is_err());
+        let replayed = connect_async(format!("ws://{address}/ws/events?ticket={ticket}")).await;
+        assert!(replayed.is_err(), "tickets are single-use");
         task.abort();
     }
 }

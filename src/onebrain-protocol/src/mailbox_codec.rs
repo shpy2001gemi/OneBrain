@@ -11,7 +11,8 @@
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use curve25519_dalek::montgomery::MontgomeryPoint;
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::{
     decode_canonical, encode_canonical, CanonicalError, CanonicalValue, NodeId, ResourceProfile,
 };
@@ -446,7 +447,8 @@ pub fn verify_mailbox_deposit_token(token: &MailboxDepositToken) -> Result<(), M
     let key = VerifyingKey::from_bytes(&token.recipient_signing_pk)
         .map_err(|_| MailboxCodecError::InvalidPublicKey)?;
     let preimage = deposit_token_signing_bytes(token)?;
-    key.verify(
+    verify_ed25519_strict(
+        &key,
         &preimage,
         &Signature::from_bytes(&token.recipient_signature),
     )
@@ -471,8 +473,12 @@ pub fn verify_mailbox_stored_receipt(
     let key = VerifyingKey::from_bytes(relay_public_key)
         .map_err(|_| MailboxCodecError::InvalidPublicKey)?;
     let preimage = stored_receipt_signing_bytes(receipt)?;
-    key.verify(&preimage, &Signature::from_bytes(&receipt.relay_signature))
-        .map_err(|_| MailboxCodecError::InvalidSignature)
+    verify_ed25519_strict(
+        &key,
+        &preimage,
+        &Signature::from_bytes(&receipt.relay_signature),
+    )
+    .map_err(|_| MailboxCodecError::InvalidSignature)
 }
 
 pub fn sign_mailbox_pull_request(
@@ -493,7 +499,8 @@ pub fn verify_mailbox_pull_request(
     let key = VerifyingKey::from_bytes(&request.recipient_signing_pk)
         .map_err(|_| MailboxCodecError::InvalidPublicKey)?;
     let preimage = pull_request_signing_bytes(request)?;
-    key.verify(
+    verify_ed25519_strict(
+        &key,
         &preimage,
         &Signature::from_bytes(&request.recipient_signature),
     )
@@ -518,7 +525,8 @@ pub fn verify_mailbox_delivery_receipt(
     let key = VerifyingKey::from_bytes(&receipt.recipient_signing_pk)
         .map_err(|_| MailboxCodecError::InvalidPublicKey)?;
     let preimage = delivery_receipt_signing_bytes(receipt)?;
-    key.verify(
+    verify_ed25519_strict(
+        &key,
         &preimage,
         &Signature::from_bytes(&receipt.recipient_signature),
     )
@@ -1494,5 +1502,37 @@ mod tests {
         verify_mailbox_stored_receipt(&receipt, relay_ed.verifying_key().as_bytes()).unwrap();
         assert!(!receipt.grants_peer_delivery());
         assert!(!receipt.grants_authority());
+    }
+
+    #[test]
+    fn weak_small_order_recipient_key_cannot_forge_deposit_token() {
+        // UPG-H2: identity point (small-order key) + (R = identity, s = 0)
+        // satisfies the lax cofactorless equation for every message.
+        let mut weak_key = [0u8; 32];
+        weak_key[0] = 1;
+        let mut forged_signature = [0u8; 64];
+        forged_signature[0] = 1;
+        let token = MailboxDepositToken {
+            slot_id: [0x31; 32],
+            relay_node_id: NodeId::from_bytes([0x62u8; 32]),
+            recipient_signing_pk: weak_key,
+            max_envelopes: 16,
+            max_total_bytes: MAX_MAILBOX_SLOT_BYTES,
+            issued_at_unix_s: 1_000,
+            expires_at_unix_s: 1_000 + MAX_MAILBOX_TOKEN_TTL_SECS,
+            recipient_signature: forged_signature,
+        };
+        let preimage = deposit_token_signing_bytes(&token).unwrap();
+        let lax_key = VerifyingKey::from_bytes(&weak_key).unwrap();
+        assert!(ed25519_dalek::Verifier::verify(
+            &lax_key,
+            &preimage,
+            &Signature::from_bytes(&forged_signature)
+        )
+        .is_ok());
+        assert_eq!(
+            verify_mailbox_deposit_token(&token).unwrap_err(),
+            MailboxCodecError::InvalidSignature
+        );
     }
 }

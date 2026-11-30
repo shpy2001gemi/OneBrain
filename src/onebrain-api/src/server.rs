@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use axum::extract::Request;
-use axum::http::{header, HeaderName, HeaderValue, Method, StatusCode};
+use axum::http::{header, HeaderName, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, patch, post, put};
@@ -152,6 +152,8 @@ pub struct AppState {
     pub legacy_read_compat_enabled: bool,
     /// Additive Pillar 10 Personal Mesh, surface token, and adapter projection state.
     pub p10_state: crate::p10_api::P10ApiRuntimeState,
+    /// Single-use tickets for the legacy `/ws/events` stream (UPG-H4).
+    pub legacy_ws_tickets: crate::handlers::LegacyWsTickets,
     #[cfg(feature = "base-v1")]
     base_management: BaseRestManagementCoordinator,
 }
@@ -233,9 +235,27 @@ impl AppState {
 pub struct ApiServer {
     state: AppState,
     port: u16,
+    /// Extra exact origins admitted by the Origin guard (lowercased).
+    extra_allowed_origins: Vec<String>,
 }
 
 impl ApiServer {
+    /// Admit additional exact browser origins (e.g. the packaged Tauri
+    /// origins) for state-changing requests and WebSocket upgrades. This only
+    /// widens the Origin guard; hosts that need CORS for these origins keep
+    /// their own CORS layer.
+    pub fn with_additional_allowed_origins<I, S>(mut self, origins: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        self.extra_allowed_origins.extend(
+            origins
+                .into_iter()
+                .map(|origin| origin.as_ref().trim().to_ascii_lowercase()),
+        );
+        self
+    }
     #[cfg(feature = "vnext-outbound-first")]
     pub fn with_obp_binding(mut self, binding: crate::obp_api::Binding) -> Self {
         self.state.obp_binding = Some(binding);
@@ -263,10 +283,12 @@ impl ApiServer {
                 obp_binding: None,
                 legacy_read_compat_enabled: false,
                 p10_state: crate::p10_api::P10ApiRuntimeState::default(),
+                legacy_ws_tickets: crate::handlers::LegacyWsTickets::default(),
                 #[cfg(feature = "base-v1")]
                 base_management: BaseRestManagementCoordinator::default(),
             },
             port,
+            extra_allowed_origins: Vec::new(),
         }
     }
 
@@ -286,10 +308,12 @@ impl ApiServer {
                 obp_binding: None,
                 legacy_read_compat_enabled: false,
                 p10_state: crate::p10_api::P10ApiRuntimeState::default(),
+                legacy_ws_tickets: crate::handlers::LegacyWsTickets::default(),
                 #[cfg(feature = "base-v1")]
                 base_management: BaseRestManagementCoordinator::default(),
             },
             port,
+            extra_allowed_origins: Vec::new(),
         }
     }
 
@@ -367,14 +391,7 @@ impl ApiServer {
     pub fn build_router(self) -> Router {
         // CORS — allow localhost origins
         let cors = CorsLayer::new()
-            .allow_origin([
-                "http://localhost:3000".parse::<HeaderValue>().unwrap(),
-                "http://localhost:5173".parse::<HeaderValue>().unwrap(),
-                "http://127.0.0.1:3000".parse::<HeaderValue>().unwrap(),
-                "http://127.0.0.1:5173".parse::<HeaderValue>().unwrap(),
-                "http://localhost:8080".parse::<HeaderValue>().unwrap(),
-                "http://127.0.0.1:8080".parse::<HeaderValue>().unwrap(),
-            ])
+            .allow_origin(crate::local_guard::default_cors_origins())
             .allow_methods([
                 Method::GET,
                 Method::POST,
@@ -484,6 +501,11 @@ impl ApiServer {
             .route("/api/blobs/{cid}", delete(handlers::delete_blob))
             .route("/api/blobs/stats", get(handlers::blob_stats))
             .route("/api/blobs/gc", post(handlers::blob_gc))
+            // Legacy event stream: single-use WebSocket ticket (UPG-H4)
+            .route(
+                "/api/ws/events/tickets",
+                post(handlers::create_ws_events_ticket),
+            )
             // AI
             .route("/api/ai/status", get(handlers::ai_status))
             .route("/api/ai/models", get(handlers::list_ai_models))
@@ -680,11 +702,13 @@ impl ApiServer {
         }
 
         // WebSockets perform their own upgrade-compatible authentication.
-        // The legacy path retains its query-token boundary; the vNext path
-        // consumes a short-lived, single-use ticket minted behind Bearer auth.
+        // Both paths consume a short-lived, single-use ticket minted behind
+        // Bearer auth; the long-lived API token never travels in a URL.
         let ws_routes = Router::new()
             .route("/ws/events", get(handlers::ws_events))
-            .route("/api/vnext/ws", get(crate::vnext_ws::vnext_ws_events));
+            .route("/api/vnext/ws", get(crate::vnext_ws::vnext_ws_events))
+            // Unauthenticated liveness probe (still Host/Origin guarded).
+            .route("/health", get(crate::local_guard::health));
 
         let mut router = Router::new()
             .merge(api_routes)
@@ -734,7 +758,16 @@ impl ApiServer {
             }
         }
 
-        router.with_state(self.state)
+        router
+            // Outermost: DNS-rebinding Host allowlist and Origin check for
+            // every route, including static files, WebSockets and /health.
+            .layer(middleware::from_fn_with_state(
+                Arc::new(crate::local_guard::LocalGuardConfig {
+                    extra_origins: self.extra_allowed_origins,
+                }),
+                crate::local_guard::host_origin_guard,
+            ))
+            .with_state(self.state)
     }
 }
 

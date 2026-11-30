@@ -3,7 +3,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use onebrain_protocol::{
     decode_reachability_object, reachability_signing_bytes, ReachabilityObjectV1,
     ReachabilitySignatureRoleV1,
@@ -189,7 +190,7 @@ fn verify_record_signature(
     };
     let key = VerifyingKey::from_bytes(&public_key).map_err(|_| RendezvousError::Signature)?;
     let preimage = reachability_signing_bytes(object, role).map_err(|_| RendezvousError::Codec)?;
-    key.verify(&preimage, &Signature::from_bytes(&signature))
+    verify_ed25519_strict(&key, &preimage, &Signature::from_bytes(&signature))
         .map_err(|_| RendezvousError::Signature)
 }
 

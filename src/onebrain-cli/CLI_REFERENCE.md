@@ -195,7 +195,7 @@ onebrain start [OPTIONS]
 | `--seeds ADDR,ADDR` | `[]` | Legacy peer addresses; requires `--legacy-seed-compat` |
 | `--api` | `false` | Enable REST/WebSocket API for Web Dashboard |
 | `--api-port PORT` | `4280` | API server port |
-| `--api-token TOKEN` | `onebrain-dev-token` | API Bearer token for authentication |
+| `--api-token TOKEN` | _(none — generated once into `<data-dir>/api-token`)_ | API Bearer token for authentication |
 | `--web-dir DIR` | auto-detect | Path to built web dashboard assets |
 | `--vnext-kql` | `false` | Enable bounded one-hop private Need runtime |
 | `--vnext-public-use` | `false` | Enable explicitly confirmed Public UseEvidence |

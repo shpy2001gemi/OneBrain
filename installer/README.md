@@ -351,18 +351,21 @@ onebrain start --api --model qwen3:32b
 
 **Qua REST API:**
 ```bash
+# Token: nội dung file <data-dir>/api-token (tự sinh lần đầu chạy --api)
+export ONEBRAIN_API_TOKEN="$(cat ./onebrain_data/api-token)"
+
 # Xem danh sách models
-curl -H "Authorization: Bearer onebrain-dev-token" \
+curl -H "Authorization: Bearer $ONEBRAIN_API_TOKEN" \
   http://localhost:4280/api/ai/models
 
 # Chuyển model
 curl -X POST http://localhost:4280/api/ai/model \
-  -H "Authorization: Bearer onebrain-dev-token" \
+  -H "Authorization: Bearer $ONEBRAIN_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"model_name": "llama3.2"}'
 
 # Kiểm tra kết nối AI
-curl -H "Authorization: Bearer onebrain-dev-token" \
+curl -H "Authorization: Bearer $ONEBRAIN_API_TOKEN" \
   http://localhost:4280/api/ai/status
 ```
 
@@ -401,7 +404,7 @@ onebrain start --api
 ```
 
 Mở trình duyệt: **http://localhost:4280**
-Nhập token: `onebrain-dev-token`
+Nhập token: nội dung file `<data-dir>/api-token`
 
 ### 6.2. Chạy đầy đủ (step-by-step)
 
@@ -433,7 +436,7 @@ onebrain start [OPTIONS]
 | `--seeds` | — | Seed nodes, comma-separated |
 | `--api` | `false` | Bật API server + Web Dashboard |
 | `--api-port` | `4280` | Port API server |
-| `--api-token` | `onebrain-dev-token` | Token xác thực |
+| `--api-token` | _(không có — tự sinh `<data-dir>/api-token`)_ | Token xác thực |
 | `--web-dir` | auto-detect | Đường dẫn tới web dashboard đã build |
 
 ### 6.4. Các lệnh REPL

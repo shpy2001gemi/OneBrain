@@ -662,7 +662,7 @@ OneBrain/
 ├── formal/tla/               # Bounded TLA+ formal models
 ├── scripts/                  # Contract/layering/mobile validators, DEV-ONLY bootstrap & Base tools
 ├── installer/                # Platform build and installation scripts
-└── release/                  # Release and qualification artifacts
+└── release/                  # Locally generated release bundles (untracked; UPG-H6)
 ```
 
 ---

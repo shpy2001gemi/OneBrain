@@ -3,7 +3,9 @@
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+
+use super::ed25519_strict::verify_ed25519_strict;
 
 use super::canonical::{
     decode_canonical, encode_canonical, CanonicalError, CanonicalValue, ResourceProfile,
@@ -117,7 +119,7 @@ pub fn decode_capability_offer(
         .map_err(|_| CapabilityOfferError::SignatureDomain)?;
     let key = VerifyingKey::from_bytes(&author.signed.inception.feed_public_key)
         .map_err(|_| CapabilityOfferError::SignatureInvalid)?;
-    key.verify(&message, &Signature::from_bytes(&signature))
+    verify_ed25519_strict(&key, &message, &Signature::from_bytes(&signature))
         .map_err(|_| CapabilityOfferError::SignatureInvalid)?;
     let signed = SignedCapabilityOffer {
         body: body.clone(),

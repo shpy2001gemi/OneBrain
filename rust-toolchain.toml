@@ -1,0 +1,10 @@
+# UPG-H6 (D-076): pin the workspace toolchain so new stable releases cannot
+# silently break `clippy -D warnings`/fmt gates. Bump deliberately in one PR.
+# MSRV/soak lanes that must run another toolchain set RUSTUP_TOOLCHAIN explicitly.
+# Windows hosts without MSVC build tools: keep the same version on the GNU host via
+#   rustup override set 1.100.0-x86_64-pc-windows-gnu   (machine-local, run in repo root)
+#   rustup component add --toolchain 1.100.0-x86_64-pc-windows-gnu rustfmt clippy
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

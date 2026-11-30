@@ -76,4 +76,4 @@ echo "  onebrain start --api          # CLI + API"
 echo "  onebrain-dashboard            # CLI + API + Web Dashboard"
 echo
 echo "Then open: http://localhost:4280"
-echo "Token: onebrain-dev-token"
+echo "Token: see <data-dir>/api-token (default ./onebrain_data/api-token, created on first start --api)"

@@ -65,7 +65,8 @@ export function useNotifications(): UseNotificationsReturn {
   // Connect singleton WS and listen for events
   useEffect(() => {
     if (!connectedRef.current) {
-      const token = localStorage.getItem('ob_api_token') || 'onebrain-dev-token';
+      // No built-in default token: the node generates one in <data-dir>/api-token.
+      const token = localStorage.getItem('ob_api_token') || '';
       ws.connect(token);
       connectedRef.current = true;
     }

@@ -212,7 +212,7 @@ Write-Host "    $InstallDir\OneBrain Dashboard.bat" -ForegroundColor Yellow
 Write-Host ''
 Write-Host '  Then open:' -ForegroundColor White
 Write-Host '    http://localhost:4280' -ForegroundColor Yellow
-Write-Host '    Token: onebrain-dev-token' -ForegroundColor Yellow
+Write-Host '    Token: see <data-dir>\api-token (default .\onebrain_data\api-token, created on first start --api)' -ForegroundColor Yellow
 Write-Host ''
 Write-Host '  Commands:' -ForegroundColor White
 Write-Host '    onebrain start              # CLI only'
@@ -292,7 +292,7 @@ AFTER INSTALL:
   OR double-click "OneBrain Dashboard.bat"
 
   Open http://localhost:4280     # Web Dashboard
-  Token: onebrain-dev-token
+  Token: see <data-dir>\api-token (default .\onebrain_data\api-token, created on first start --api)
 
 UNINSTALL:
   Right-click uninstall.ps1 → "Run with PowerShell"

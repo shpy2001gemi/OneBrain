@@ -160,6 +160,8 @@ jobs:
   macos-arm64-soak-smoke:
     runs-on: macos-15
     timeout-minutes: 90
+    env:
+      RUSTUP_TOOLCHAIN: 1.88.0
     defaults:
       run:
         shell: bash

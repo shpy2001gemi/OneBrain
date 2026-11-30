@@ -9,7 +9,8 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::NodeId;
 use onebrain_protocol::{
     decode_reachability_object, reachability_signing_bytes, ReachabilityAdvertisementV1,
@@ -833,7 +834,8 @@ fn verify_manual_advertisement_signature(
     let preimage =
         reachability_signing_bytes(&object, ReachabilitySignatureRoleV1::AdvertisementTarget)
             .map_err(|_| RelayDiscoveryLimitation::PoisonedSource)?;
-    key.verify(
+    verify_ed25519_strict(
+        &key,
         &preimage,
         &Signature::from_bytes(&advertisement.target_signature),
     )

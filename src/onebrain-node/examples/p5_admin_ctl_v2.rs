@@ -12,7 +12,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 #[cfg(unix)]
 use std::{ffi::CString, os::unix::ffi::OsStrExt};
 
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+// UPG-H2: Ed25519 verification must use verify_strict (rejects weak keys / small-order R).
+use ed25519_dalek::{Signature, VerifyingKey};
 use onebrain_node::vnext_p5_disk_pressure::P5DiskPressureBackend;
 use onebrain_node::vnext_p5_linux_admin::{P5LinuxAdminBackend, ProductionLinuxCommandRunner};
 use onebrain_node::vnext_p5_multi_host_v2::P5FaultKindV2;
@@ -205,7 +206,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut preimage = ADMIN_RECEIPT_DOMAIN.to_vec();
     preimage.extend_from_slice(&unsigned_bytes);
     VerifyingKey::from_bytes(&receipt_public_key)?
-        .verify(&preimage, &Signature::from_bytes(&signature))?;
+        .verify_strict(&preimage, &Signature::from_bytes(&signature))?;
     let response = serde_json::json!({
         "receipt": unsigned_response,
         "signature": signature.iter().map(|byte| format!("{byte:02x}")).collect::<String>(),
@@ -349,7 +350,7 @@ fn bootstrap_session(bytes: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut bootstrap_preimage = BOOTSTRAP_DOMAIN.to_vec();
     bootstrap_preimage.extend_from_slice(&serde_json::to_vec(&unsigned)?);
-    VerifyingKey::from_bytes(&controller_public)?.verify(
+    VerifyingKey::from_bytes(&controller_public)?.verify_strict(
         &bootstrap_preimage,
         &Signature::from_bytes(&decode_hex::<64>(&frame.signature)?),
     )?;
@@ -367,7 +368,7 @@ fn bootstrap_session(bytes: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
     let mut request_preimage = b"onebrain/p5/run-request/v2\0".to_vec();
     request_preimage.extend_from_slice(blake3::hash(&canonical_request).as_bytes());
     VerifyingKey::from_bytes(&policy_public)?
-        .verify(&request_preimage, &Signature::from_bytes(&p5_signature))?;
+        .verify_strict(&request_preimage, &Signature::from_bytes(&p5_signature))?;
     if json_string(&p5_request, "inventory_blake3")?
         != blake3::hash(&inventory_bytes).to_hex().as_str()
         || json_string(&p5_request, "session_id")? != config.session_id
@@ -828,7 +829,7 @@ fn validate_frame(
     VerifyingKey::from_bytes(&decode_hex::<32>(
         &config.controller_application_public_key,
     )?)?
-    .verify(
+    .verify_strict(
         &preimage,
         &Signature::from_bytes(&decode_hex::<64>(&frame.signature)?),
     )?;

@@ -1,5 +1,72 @@
 # Decisions and claim boundary
 
+## D-076 — Upgrade workstream: Idea → Spec → Code, scope tiers and Lane H hotfixes
+
+**Date:** 2026-11-30 (Asia/Saigon). **Status:** Accepted by owner.
+
+**Context.** A whole-project review on 2026-11-30 (main `f5b76f5`) scored:
+Idea 6/10, Spec quality 5/10, Spec realism 3/10, Core 6/10, Code 5/10 and
+Production 3–4/10. It found three groups of problems:
+
+- **Goal conflicts:** README goals conflict with the current design. D-014 mints
+  OBT for encode/verify work, which contradicts "rewards only after verifiable
+  benefit". The single-key Concept Registry contradicts "No root authority".
+- **Verified defects:**
+  - the OBT settlement quorum is `2f+1` regardless of total weight;
+  - Ed25519 is verified laxly in several places;
+  - the CBOR decoder pre-allocates from declared lengths;
+  - the default public API token `onebrain-dev-token` is used with no
+    Host/Origin check;
+  - no tracing subscriber is initialized;
+  - binaries and `.redb` files are tracked in Git.
+- **Overstated status:** claims such as "Prod-Readiness".
+
+The owner approved the upgrade plan, which must run in the order
+**(1) Idea → (2) Spec → (3) Code**, with owner gates G1/G2/G3.
+
+**Decision (owner answers Q1–Q6, all recommended options):**
+
+1. **Q1 Pilot community:** Vietnamese-speaking practical/technical communities
+   (repair, agriculture, everyday know-how).
+2. **Q2 Economics:** option A.
+   - Remove P5 "Track A" OBT minting for encode/verify work; it supersedes that
+     part of D-014.
+   - Recognise that work as non-transferable, local/Lens-scoped
+     **Contribution Credit**.
+   - OBT may only follow Benefit → Attribution → RewardClaim → Finality. It
+     stays Shadow Mode and non-transferable, and moves to the **Vision** tier.
+3. **Q3 Registry governance:**
+   - k-of-n threshold signing for the `core` namespace;
+   - `community/*` namespaces;
+   - local overlays;
+   - inter-registry mappings and the right to fork.
+4. **Q4 Lane H:** security/hygiene hotfixes H1–H6 run now, in parallel with
+   Phase 1.
+5. **Q5 Formal methods:** run TLC in CI for the three key models, extended to
+   multi-node with loss and reordering (OBP-RP, feed checkpoint, settlement
+   quorum).
+6. **Q6 Vision-tier freeze:** OBT, BCI, glasses, bot and extension code receives
+   bug fixes only, no new features.
+
+**Scope tiers.**
+
+| Tier | Contents | Commitment |
+|---|---|---|
+| Core | P1 KU, P2 OBP, P3 KQL, P8 Storage, P10 surfaces, P6 as assistant | Production quality for the pilot |
+| Extended | P4 PoMV end-to-end, advanced P7 OBKG, Mobile, advanced Lens | Only after pilot evidence |
+| Vision (non-normative) | Transferable P5 OBT, P9 BCI, glasses, interplanetary, extension, bot | Documentation only; code frozen |
+
+**Consequences.**
+
+- `MASTER_PLAN.md` gains the `UPG-*` workstream (Phase 1 `UPG-IDEA-01..12`,
+  Phase 2 `UPG-SPEC-01..12`, Lane H `UPG-H1..H6`, Phase 3 `UPG-CODE-*`).
+- `PROGRESS.md` remains the only live ledger.
+- Status wording changes from "Prod-Readiness" to "implemented, unreviewed"
+  until external review and field tests pass.
+- This decision does not change D-050 Git authorization or the existing
+  consent/trust/mobile contracts.
+- It does not claim that any qualification gate has passed.
+
 ## D-075 — Second five-round autonomous continuation and cross-track switching rule
 
 On 2026-11-26 the owner instructed running five consecutive checkpoints

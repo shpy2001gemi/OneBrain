@@ -15,12 +15,13 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use ed25519_dalek::{Signature, Verifier as _, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
 use ku_ai::vnext_executor::{
     cognitive_input_commitment, cognitive_output_commitment, cognitive_task_commitment,
     CancellationToken, CognitiveExecutionError, CognitiveExecutionPolicy, CognitiveExecutionResult,
     CognitiveTask, CognitiveTaskReplayGuard, TypedCapabilityBackend, TypedCognitiveExecutor,
 };
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::{
     authenticate_delegation_permit, decode_capability_offer, signature_message,
     AuthenticatedDelegationPermit, CapabilityOfferApplyOutcome, CapabilityOfferError,
@@ -454,7 +455,8 @@ impl RemoteCognitionRuntime {
             cancel.permit_cid,
             cancel.reason,
         );
-        vk.verify(
+        verify_ed25519_strict(
+            &vk,
             &preimage,
             &Signature::from_bytes(&cancel.requester_signature),
         )

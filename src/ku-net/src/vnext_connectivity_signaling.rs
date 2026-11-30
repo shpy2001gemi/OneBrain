@@ -4,7 +4,8 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::NodeId;
 #[cfg(feature = "quic")]
 use onebrain_protocol::ReachabilityEndpointV1;
@@ -591,8 +592,12 @@ fn verify(
         .map_err(|_| ConnectivitySignalingError::SignatureInvalid)?;
     let signing_bytes =
         connectivity_signing_bytes(root, role).map_err(|_| ConnectivitySignalingError::Codec)?;
-    key.verify(&signing_bytes, &Signature::from_bytes(&signature_bytes))
-        .map_err(|_| ConnectivitySignalingError::SignatureInvalid)
+    verify_ed25519_strict(
+        &key,
+        &signing_bytes,
+        &Signature::from_bytes(&signature_bytes),
+    )
+    .map_err(|_| ConnectivitySignalingError::SignatureInvalid)
 }
 
 fn fresh(issued_at: u64, expires_at: u64, now: u64) -> Result<(), ConnectivitySignalingError> {

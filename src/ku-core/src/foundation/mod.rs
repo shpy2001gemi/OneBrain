@@ -19,6 +19,7 @@ pub mod checkpoint_compaction;
 pub mod conformance;
 pub mod content_id;
 pub mod dr_m5_failpoint;
+pub mod ed25519_strict;
 pub mod envelope;
 pub mod event;
 pub mod feed;
@@ -129,6 +130,7 @@ pub use content_id::{
     MappingKernelCid, ObjectCid, PermitCid, ReservedDomain, SelectorCid, SemanticContentCid,
     TypedDigest, VectorCid,
 };
+pub use ed25519_strict::{verify_ed25519_strict, verify_ed25519_strict_bytes};
 pub use event::{
     decode_knowledge_event, event_author_feed, EventReadiness, EventReplayGuard,
     EventReplayOutcome, EventType, KnowledgeEventEnvelope, SignedKnowledgeEvent,

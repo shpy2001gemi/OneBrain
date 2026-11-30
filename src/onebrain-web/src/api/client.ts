@@ -89,6 +89,20 @@ export function clearToken() {
   localStorage.removeItem('ob_api_token');
 }
 
+/**
+ * Mint a short-lived, single-use ticket for the legacy `/ws/events` stream.
+ * The long-lived API token is sent only in the Authorization header, never in
+ * the WebSocket URL.
+ */
+export async function createWsEventsTicket(token: string): Promise<string> {
+  const data = await request<{ ticket: string }>('/api/ws/events/tickets', {
+    method: 'POST',
+    body: '{}',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.ticket;
+}
+
 async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
   await ensureConfig();
   const method = (opts.method || 'GET').toUpperCase();

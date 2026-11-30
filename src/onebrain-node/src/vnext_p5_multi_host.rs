@@ -16,7 +16,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_net::vnext_carrier::CarrierRecord;
 use ku_net::vnext_reconciliation::BoundPayloadFrame;
 use onebrain_base_contract::{
@@ -468,9 +469,9 @@ impl P5MultiHostAgent {
         )?);
         let agent_signature =
             Signature::from_slice(&signature_bytes).map_err(|_| P5MultiHostError::HostIdentity)?;
-        VerifyingKey::from_bytes(&P5_ORCHESTRATOR_PUBLIC_KEY)
-            .map_err(|_| P5MultiHostError::FrozenSigner)?
-            .verify(&signature_message, &agent_signature)
+        let orchestrator_key = VerifyingKey::from_bytes(&P5_ORCHESTRATOR_PUBLIC_KEY)
+            .map_err(|_| P5MultiHostError::FrozenSigner)?;
+        verify_ed25519_strict(&orchestrator_key, &signature_message, &agent_signature)
             .map_err(|_| P5MultiHostError::HostIdentity)?;
         if config.runner_identity.is_empty()
             || config.durable_root_locator.is_empty()
@@ -860,9 +861,12 @@ impl P5ControlVerifier {
             .map_err(|_| P5MultiHostError::ControlSignature)?;
         let signature = Signature::from_slice(&signature_bytes)
             .map_err(|_| P5MultiHostError::ControlSignature)?;
-        self.public_key
-            .verify(&control_message(&envelope.payload)?, &signature)
-            .map_err(|_| P5MultiHostError::ControlSignature)?;
+        verify_ed25519_strict(
+            &self.public_key,
+            &control_message(&envelope.payload)?,
+            &signature,
+        )
+        .map_err(|_| P5MultiHostError::ControlSignature)?;
         Ok(envelope)
     }
 }

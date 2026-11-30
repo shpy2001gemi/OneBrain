@@ -14,7 +14,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::NodeId;
 use onebrain_protocol::{
     decode_reachability_object, reachability_signing_bytes, BootstrapManifestV1,
@@ -1726,7 +1727,7 @@ fn verify_signature(
     message: &[u8],
     signature: [u8; 64],
 ) -> Result<(), RelayAdmissionError> {
-    key.verify(message, &Signature::from_bytes(&signature))
+    verify_ed25519_strict(key, message, &Signature::from_bytes(&signature))
         .map_err(|_| RelayAdmissionError::SignatureInvalid)
 }
 fn freshness(issued: u64, expires: u64, now: u64) -> Result<(), RelayAdmissionError> {

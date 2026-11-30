@@ -135,7 +135,10 @@ impl Supervisor {
             .local_addr()
             .map_err(|_| "desktop_api_address_failed")?
             .port();
-        let server = onebrain_api::ApiServer::with_shared_node(node.clone(), token, port);
+        let server = onebrain_api::ApiServer::with_shared_node(node.clone(), token, port)
+            // UPG-H4: the shared router's Origin guard must also admit the
+            // packaged Tauri origins that this host's CORS layer allows.
+            .with_additional_allowed_origins(["tauri://localhost", "http://tauri.localhost"]);
         #[cfg(feature = "vnext-outbound-first")]
         let server = match host.binding {
             Some(binding) => server.with_obp_binding(binding),

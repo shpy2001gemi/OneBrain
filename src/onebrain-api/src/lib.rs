@@ -9,6 +9,7 @@ pub mod handlers;
 pub mod ku_api;
 #[cfg(feature = "base-v1")]
 pub mod ku_host;
+pub mod local_guard;
 pub mod server;
 pub mod types;
 pub mod vnext_api;

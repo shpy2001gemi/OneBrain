@@ -7,7 +7,8 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+// UPG-H2: Ed25519 verification must use verify_strict (rejects weak keys / small-order R).
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use ku_core::{
     activate_concept_registry_release, parse_concept_registry_verifying_key,
     qualification_request::{
@@ -525,7 +526,8 @@ fn validate_candidate_measurements(
     let signature = decode_hex::<64>(fs::read_to_string(probe_signature)?.trim())?;
     let mut message = b"onebrain:concept-registry-probe:1\0".to_vec();
     message.extend_from_slice(blake3::hash(&fs::read(probe)?).as_bytes());
-    VerifyingKey::from_bytes(&public)?.verify(&message, &Signature::from_bytes(&signature))?;
+    VerifyingKey::from_bytes(&public)?
+        .verify_strict(&message, &Signature::from_bytes(&signature))?;
     Ok(())
 }
 

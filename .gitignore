@@ -123,3 +123,11 @@ onebrain_data/
 *.redb
 src/onebrain-mobile/.dart_tool/
 .superpowers/brainstorm/
+
+# ===========================
+# Generated artifacts (UPG-H6, D-076) - build locally, publish via CI releases
+# ===========================
+/release/
+/_export/
+/README*.pdf
+/README*.docx

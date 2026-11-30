@@ -15,7 +15,8 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+// UPG-H2: Ed25519 verification must use verify_strict (rejects weak keys / small-order R).
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use ku_core::{
     activate_concept_registry_release, concept_registry_release_capacity,
     package_concept_registry_release, package_concept_registry_release_with_capacity_for_drill,
@@ -669,7 +670,8 @@ fn validate_release_measurements(
     let signature = decode_hex::<64>(fs::read_to_string(&measured.probe_signature)?.trim())?;
     let mut message = b"onebrain:concept-registry-probe:1\0".to_vec();
     message.extend_from_slice(blake3::hash(&fs::read(&measured.probe)?).as_bytes());
-    VerifyingKey::from_bytes(&public)?.verify(&message, &Signature::from_bytes(&signature))?;
+    VerifyingKey::from_bytes(&public)?
+        .verify_strict(&message, &Signature::from_bytes(&signature))?;
     if binding
         .get("required_targets")
         .and_then(|value| value.get(&measured.target_triple))

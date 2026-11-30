@@ -28,6 +28,8 @@ jobs:
     name: Release smoke
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: 1.88.0
     defaults:
       run:
         working-directory: src
@@ -67,6 +69,7 @@ jobs:
       run:
         working-directory: src
     env:
+      RUSTUP_TOOLCHAIN: 1.88.0
       SOAK_PROFILE: ${{ github.event_name == 'schedule' && 'nightly-24h' || inputs.profile }}
     steps:
       - uses: actions/checkout@v5

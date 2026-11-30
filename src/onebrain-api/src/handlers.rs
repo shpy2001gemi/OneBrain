@@ -1220,10 +1220,120 @@ pub async fn blob_gc(State(state): State<AppState>) -> ApiResult<serde_json::Val
 
 // â”€â”€â”€ WebSocket â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-/// Query params for WS auth.
+/// Query params for the legacy `/ws/events` upgrade.
+///
+/// The long-lived API token is never accepted in the query string; the
+/// browser first mints a short-lived, single-use ticket through the
+/// Bearer-authenticated `POST /api/ws/events/tickets` (UPG-H4).
 #[derive(serde::Deserialize)]
 pub struct WsAuthParams {
-    pub token: Option<String>,
+    pub ticket: Option<String>,
+}
+
+const LEGACY_WS_TICKET_PREFIX: &str = "obl1.";
+const LEGACY_WS_TICKET_BYTES: usize = 32;
+const LEGACY_WS_MAX_PENDING_TICKETS: usize = 64;
+const LEGACY_WS_TICKET_TTL: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Bounded store of single-use tickets for the legacy event WebSocket.
+#[derive(Clone, Default)]
+pub struct LegacyWsTickets {
+    pending: std::sync::Arc<
+        std::sync::Mutex<
+            std::collections::HashMap<[u8; LEGACY_WS_TICKET_BYTES], std::time::Instant>,
+        >,
+    >,
+}
+
+impl LegacyWsTickets {
+    fn lock(
+        &self,
+    ) -> std::sync::MutexGuard<
+        '_,
+        std::collections::HashMap<[u8; LEGACY_WS_TICKET_BYTES], std::time::Instant>,
+    > {
+        self.pending
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Mint one ticket; `None` when the bounded pending set is full.
+    pub fn issue(&self) -> Option<String> {
+        use base64::Engine;
+        use rand::RngCore;
+        let now = std::time::Instant::now();
+        let mut pending = self.lock();
+        pending.retain(|_, expires| *expires > now);
+        if pending.len() >= LEGACY_WS_MAX_PENDING_TICKETS {
+            return None;
+        }
+        let mut ticket = [0u8; LEGACY_WS_TICKET_BYTES];
+        loop {
+            rand::rngs::OsRng.fill_bytes(&mut ticket);
+            if !pending.contains_key(&ticket) {
+                break;
+            }
+        }
+        pending.insert(ticket, now + LEGACY_WS_TICKET_TTL);
+        Some(format!(
+            "{LEGACY_WS_TICKET_PREFIX}{}",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(ticket)
+        ))
+    }
+
+    /// Consume a ticket exactly once; false when unknown, used or expired.
+    pub fn consume(&self, encoded: &str) -> bool {
+        use base64::Engine;
+        let Some(body) = encoded.strip_prefix(LEGACY_WS_TICKET_PREFIX) else {
+            return false;
+        };
+        let Ok(bytes) = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(body) else {
+            return false;
+        };
+        let Ok(ticket) = <[u8; LEGACY_WS_TICKET_BYTES]>::try_from(bytes.as_slice()) else {
+            return false;
+        };
+        let now = std::time::Instant::now();
+        let mut pending = self.lock();
+        pending.retain(|_, expires| *expires > now);
+        pending.remove(&ticket).is_some()
+    }
+}
+
+/// `POST /api/ws/events/tickets` — host-owner Bearer auth required.
+pub async fn create_ws_events_ticket(
+    State(state): State<AppState>,
+    principal: Option<axum::Extension<crate::p10_api::AuthenticatedSurfacePrincipal>>,
+) -> axum::response::Response {
+    if !matches!(
+        principal.as_ref().map(|e| &e.0),
+        Some(crate::p10_api::AuthenticatedSurfacePrincipal::HostOwner)
+    ) {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(ApiErrorResponse::new(
+                "AUTH_FORBIDDEN",
+                "Only the host owner token may open the event stream",
+            )),
+        )
+            .into_response();
+    }
+    match state.legacy_ws_tickets.issue() {
+        Some(ticket) => ok(json!({
+            "ticket": ticket,
+            "expires_in_secs": LEGACY_WS_TICKET_TTL.as_secs(),
+            "single_use": true,
+        }))
+        .into_response(),
+        None => (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(ApiErrorResponse::new(
+                "RATE_LIMITED",
+                "Too many pending WebSocket tickets; retry shortly",
+            )),
+        )
+            .into_response(),
+    }
 }
 
 pub async fn ws_events(
@@ -1231,19 +1341,17 @@ pub async fn ws_events(
     Query(params): Query<WsAuthParams>,
     ws: WebSocketUpgrade,
 ) -> impl IntoResponse {
-    // Validate token from query param
-    let token_valid = params
-        .token
-        .as_ref()
-        .map(|t| t == &state.api_token)
-        .unwrap_or(false);
+    let ticket_valid = params
+        .ticket
+        .as_deref()
+        .is_some_and(|ticket| state.legacy_ws_tickets.consume(ticket));
 
-    if !token_valid {
+    if !ticket_valid {
         return (
             axum::http::StatusCode::UNAUTHORIZED,
             Json(ApiErrorResponse::new(
                 "AUTH_REQUIRED",
-                "Invalid or missing WebSocket token",
+                "Missing, invalid, expired, or already-used WebSocket ticket",
             )),
         )
             .into_response();

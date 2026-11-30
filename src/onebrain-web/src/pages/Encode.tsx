@@ -87,7 +87,7 @@ export function EncodePage() {
   const [stepLog, setStepLog] = useState<{ step: number; message: string; time: number }[]>([]);
   // WebSocket connection for encode progress (using singleton)
   useEffect(() => {
-    const token = localStorage.getItem('ob_api_token') || 'onebrain-dev-token';
+    const token = localStorage.getItem('ob_api_token') || '';
     ws.connect(token);
     const unsub = ws.on('encode_progress', (event) => {
       const { step, total_steps, message } = event.data as { step: number; total_steps: number; message: string };

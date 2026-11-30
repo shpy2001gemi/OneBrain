@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use ku_core::foundation::NodeId;
 use onebrain_protocol::{
     encode_relay_control, reachability_signing_bytes, relay_control_signing_bytes,
@@ -667,7 +668,7 @@ fn verify_control(
 ) -> Result<(), ReservationError> {
     let key = VerifyingKey::from_bytes(&public_key).map_err(|_| ReservationError::Signature)?;
     let bytes = relay_control_signing_bytes(value, role).map_err(|_| ReservationError::Codec)?;
-    key.verify(&bytes, &Signature::from_bytes(&signature))
+    verify_ed25519_strict(&key, &bytes, &Signature::from_bytes(&signature))
         .map_err(|_| ReservationError::Signature)
 }
 
@@ -679,7 +680,7 @@ fn verify_reachability(
 ) -> Result<(), ReservationError> {
     let key = VerifyingKey::from_bytes(&public_key).map_err(|_| ReservationError::Signature)?;
     let bytes = reachability_signing_bytes(value, role).map_err(|_| ReservationError::Codec)?;
-    key.verify(&bytes, &Signature::from_bytes(&signature))
+    verify_ed25519_strict(&key, &bytes, &Signature::from_bytes(&signature))
         .map_err(|_| ReservationError::Signature)
 }
 

@@ -7,6 +7,14 @@
 > for scope/order and [PROGRESS.md](handoffs/2026-09-ku-obp-productization/PROGRESS.md)
 > as the sole authoritative task and Git/worktree ledger.
 
+> **Upgrade workstream — D-076 (2026-11-30):** after a whole-project review the
+> owner approved an Idea → Spec → Code upgrade with scope tiers (Core /
+> Extended / Vision) and parallel Lane H security hotfixes; see the
+> [UPG section of MASTER_PLAN](handoffs/2026-09-ku-obp-productization/MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code).
+> "Software Prod-Readiness" wording below means **implemented in software,
+> not externally reviewed or field-qualified**. Per D-076 Q2 the P5 Track A
+> encode/verify OBT minting is superseded (Contribution Credit, Vision tier).
+
 [Tiếng Việt](PROJECT_STATUS.vi.md)
 
 > Snapshot: **2026-11-27 (Asia/Saigon)**
@@ -63,7 +71,7 @@ Under owner decisions **D-044** (2026-09-28), **D-050** (2026-10-04), and **D-05
    [`PROGRESS.md`](handoffs/2026-09-ku-obp-productization/PROGRESS.md) owns live
    checkpoint state, task status, and retained branch/worktree inventory.
 2. **Bounded contributor increments.** With all 22 non-deferred KU–OBP tasks and
-   13/15 `ARCH-*` items merged, ongoing work picks small, testable slices from
+   14/15 `ARCH-*` items merged, ongoing work picks small, testable slices from
    the `MASTER_PLAN.md` backlog—such as narrow host-bounded semantic repairs in
    [`KU-SEM-001`](handoffs/2026-09-ku-obp-productization/outputs/KU_SEM_001_CONTRIBUTOR_BACKLOG.md),
    two-machine private-LAN verification (`D-063`), Desktop `/ku` click parity
@@ -72,7 +80,7 @@ Under owner decisions **D-044** (2026-09-28), **D-050** (2026-10-04), and **D-05
 3. **Separate gated lanes.** Formal encoder qualification (`KU-ENC-003`), strict
    Base/Registry release closure, consumer-NAT/VPS field hardening (`ARCH-14`),
    mobile (`src/onebrain-mobile/AGENTS.md` + mobile build contract; `ARCH-10`
-   deferred), M6 distributed KQL/Outcome/Benefit, M7/OBT, and BCI retain their
+   done via `onebrain-core`), M6 distributed KQL/Outcome/Benefit, M7/OBT, and BCI retain their
    own entry gates.
 
 Detailed mobile sequencing remains in

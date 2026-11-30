@@ -8,7 +8,8 @@ use chacha20poly1305::{
     aead::{Aead, KeyInit, Payload},
     XChaCha20Poly1305, XNonce,
 };
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
+use ku_core::foundation::ed25519_strict::verify_ed25519_strict;
 use redb::{Database, ReadableTable, TableDefinition};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
@@ -1015,7 +1016,7 @@ impl ToolOrchestrator {
             .map_err(|_| MobileCoreError::Security("model signature must be 64 bytes".into()))?;
         let signature = Signature::from_bytes(&sig_bytes);
         let msg = model_release_signing_message(manifest);
-        verifying_key.verify(&msg, &signature).map_err(|_| {
+        verify_ed25519_strict(&verifying_key, &msg, &signature).map_err(|_| {
             MobileCoreError::Security("model release Ed25519 signature verification failed".into())
         })?;
 

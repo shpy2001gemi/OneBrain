@@ -6,17 +6,50 @@
 ## Current checkpoint
 
 <!-- CURRENT_CHECKPOINT_START -->
-**Cập nhật: 27/11/2026 ~06:05 (Asia/Saigon). Hoàn tất đồng bộ 7 đợt phụ thuộc ngang (`Waves 1–7`) lấp đầy `Core + Runtime + Software Prod-Readiness` cho 9/10 trụ cột hoạt động (`P1`–`P8`, `P10`; giữ `P9` BCI ở `0` LOC), hoàn tất `ARCH-10` (`onebrain-core`), đóng đủ phần mềm `MOB-04..09`, tích hợp bộ công cụ chuẩn bị `KU-ENC-003` (`67/67` Python tests), xử lý sạch Clippy `1.100` `--workspace --all-targets`, commit và push toàn bộ lên `main` theo `D-050`.**
+**Cập nhật: 30/11/2026 ~21:10 (Asia/Saigon). D-076 Upgrade workstream (`UPG`): owner duyệt plan Ý tưởng → Spec → Code (Q1–Q6 theo khuyến nghị). Lane H `UPG-H1..H6` đã cài đặt, kiểm tra local và commit/push lên `main` theo D-050. Phase 1 đã bắt đầu với `UPG-IDEA-01` (bản nháp, chờ G1).**
 
-- **Mục tiêu hiện tại:** Thực thi đồng bộ 7 đợt cài đặt ngang xuyên 9 trụ cột hoạt động (`P1`–`P8`, `P10`) bảo đảm tương thích liên trụ cột và 10 tường lửa `FW-01..FW-10`, không phải viết lại giữa các trụ cột, kiểm chứng 100% trong phần mềm và trên GitHub Actions CI, giữ trung thực các cổng máy vật lý/operator/reviewer bên ngoài.
-- **Vừa xong (`Waves 1–7` — `25` crate Rust, `461.0k` `src/` LOC, `4,147+` tests):** (1) **Wave 1 (`P1` + `ARCH-10`):** `ConceptLifecycleTable` (`concept_lifecycle.rs`), `CONCEPT_REGISTRY_RELEASE_PROFILE_V2` + cô lập va chạm CCID (`build_obr.py`), `ScopedConceptCcid`/`KnowledgeSupersessionEvent`/`PersonalMesh` (`ku-core`), hạ v2 `D-011` (`review_lowering_v2.rs`), và tách crate đồng bộ `src/onebrain-core` (`0` `tokio`, `0` `std::net`) dùng chung cho cả `onebrain-node` và `onebrain-mobile-core` (đóng `ARCH-10`, nâng `D-051` lên `14/15` Done). (2) **Wave 2 (`P2`):** `RIBLT-1` fast set-sketch + fallback Merkle, `FrontierSummaryPage`, hộp thư mù E2EE bền vững `obp/mailbox/1` (`mailbox.redb`), truyền khối `obp/blob-chunks/1` & `obp/registry-chunks/1` (`D-012`), phong bì `pillar_wire.rs`. (3) **Wave 3 (`P3` + `P7`):** trình biên dịch tất định `FIND → KnowledgeNeedIr` (`vnext_compiler.rs`, gỡ giới hạn `hash-derived` qua `/api/vnext/kql/compile`), đồ thị khả hủy 5 mặt phẳng `OBKG-002`, chuỗi 5 bước `vnext_discovery_pipeline.rs`, `GroundedKgeRecallAdapter` + `FedRQuarantineValidator` + `DreamConsolidatorV1` (`ku-ai`). (4) **Wave 4 (`P4` + `P6`):** publisher 2 bước `M6B` `Derivation`/`Outcome`/`Benefit` + `DeferredEvidenceStaging` + nhóm Sybil 4 chiều, thực thi từ xa `RUN-003` (`obp/cognition/1` vào `QuarantineRecord`), hợp đồng thuê mù `D-013`, và cầu nối 4 tầng `PamVaultRuntime` (`M0–M3`, tường lửa RAG `ExposureObservation`). (5) **Wave 5 (`P5`):** crate mới `src/onebrain-obt` cấm số thực ở mức biên dịch (`u128`, `1 OBT = 10^12 sparks`), tường lửa một chiều `RewardEvidenceNoticeV2` (`FW-07`), `ScopedNullifier`, luồng kép `D-014` + `M7`, mặc định an toàn ở `M7.1` Shadow Mode. (6) **Wave 6 (`P8` + `onebrain-node`):** đóng đủ `OBARV002` `0x0002ns2` & `0x000B..0x000F` (gồm sàn chống ký phân nhánh `highest_issued_seq` `0x000C`), 4 pha recovery Redb (`cross_store_recovery.rs`), xoay vòng `TombstoneEpochAccumulatorV1` `>65,536`, dọn rác cục bộ `CHK-003..006`, và bộ test đầu-cuối `nine_pillar_cross_runtime_suite` (`6/6` PASS). (7) **Wave 7 (`P10` Surfaces & Mobile):** đồng bộ API (`p10_api.rs` + middleware trần quyền `obc_surface1` `FW-10`), CLI (`mesh`/`surfaces`/`obt`/`obkg`), Desktop IPC, Web (`Devices`/`Wallet`/`Explorer`/`OneHopDiscovery`/`Chat`/`KuWorkflow`, `163/163` vitest, `0` `oxlint` warnings), hoàn tất phần mềm `MOB-04..09` (`108` evidence rows, `190` IDs, `49` Rust + `30` Flutter tests PASS), cài đặt đủ `onebrain-extension` (`9/9`), `onebrain-bot` (`4/4`), `onebrain-glasses` (`7/7`), và tích hợp bộ script/báo cáo chuẩn bị `KU-ENC-003` (`67/67` Python tests PASS).
-- **Còn lại / cổng ngoài phần mềm:** Giữ nguyên trung thực các cổng phụ thuộc phần cứng/con người bên ngoài: `ARCH-14` (`consumer_nat_qualified=false`, chờ cụm VPS vật lý mới), `D-063` (thử trên 2 máy vật lý qua LAN), lễ ký khóa operator cho gói `.obr` 2,2 GB thật (`production_qualified=false`), `KU-ENC-003` (`model_qualified=false`, chờ reviewer độc lập chấm 200 mẫu VI/EN), đo kiểm điện thoại vật lý & ký store Mobile (`ReadyOffline` chưa claim), mở khóa phát hành `P5` từ Shadow Mode sang `M7.3`, và `P9` BCI (chủ đích giữ `0` LOC runtime).
-- **Bước tiếp theo:** Theo dõi và xác nhận cả 4 workflow GitHub Actions (`Mobile build contracts`, `KU dev demo scripts`, `vNext foundation contract`, `Base v1 three-OS qualification candidate`) xanh trên HEAD mới; khi có máy vật lý/VPS/reviewer, tiến hành từng cổng nghiệm thu ngoài phần mềm tương ứng.
-- **Đọc tiếp:** [specs/vnext/README.md](../../specs/vnext/README.md), [PROJECT_STATUS.vi.md](../../PROJECT_STATUS.vi.md), [MASTER_PLAN.md](MASTER_PLAN.md).
-- **Workspace/Git:** `main` == `origin/main`, cây làm việc sạch hoàn toàn (`git status` byte-clean; toàn bộ script/báo cáo chuẩn bị `KU-ENC-003` và `PROJECT_OVERVIEW_2026-09-28.vi.md` đã commit lên `main` theo yêu cầu owner); worktree phụ `798eabf` và các nhánh tham chiếu giữ nguyên.
-- **Cần giữ:** 16 retained hashes và exact prep ngoài Git (`Documents/OneBrainLocal/`, `src/onebrain_data/*`, nhánh `4a8f29d`, `6bc146c`, `f3780c7`, `4d01775`, `0b050a4`, `1c4c78a`, detached `798eabf`).
-- **Kiểm tra (27/11, Windows + GitHub Actions):** `cargo fmt --all -- --check` sạch, `cargo clippy --workspace --all-targets -- -D warnings` sạch (gồm các lint Rust `1.100`: `is_multiple_of`, `as_chunks`, `field_reassign_with_default`), `nine_pillar_cross_runtime_suite` `6/6`, `p5_obt_economy_suite` `11/11`, `p10_surfaces_api` **PASS**, `scripts/encoder` `67/67` **PASS**, `validate_vnext_contracts.py` + `validate_ten_pillar_contracts.py` + `validate_mobile_build_contracts.py` + `check_node_layering.py` **PASS**; GitHub Actions `Mobile build contracts` (`45906233868`) & `KU dev demo scripts` (`45906233798`) **success**.
-- **Quyết định/giới hạn:** D-011..D-015, D-017, D-024, D-029, D-044, D-045, D-050 merge/push, D-051..D-075. Không thêm dependency ngoài mới vào `Cargo.lock`/`package-lock.json`; không sửa 11 tệp thẩm quyền mobile hay 12 tệp OBP/REST/WS bị ghim SHA-256; các lane mở rộng mặc định tắt và `P5` mặc định ở Shadow Mode.
+- **Mục tiêu hiện tại:** nâng cấp ý tưởng cho đạt các mục tiêu README (Phase 1, gate G1), sau đó mới nâng cấp spec (Phase 2) và code (Phase 3). Lane H vá bảo mật/hygiene chạy song song.
+- **Vừa xong (implementation):**
+  - `UPG-H1`: quorum OBT `floor((N+f)/2)+1` theo tổng trọng số, kèm 5 test an toàn/sống còn (`onebrain-obt/src/account_chain.rs`).
+  - `UPG-H2`: helper dùng chung `ku_core::foundation::ed25519_strict` (từ chối khóa yếu và R small-order), thay mọi `verify` lỏng trong ku-core/ku-net/protocol/relay/node/mobile-core.
+  - `UPG-H3`: chặn pre-allocation của decoder canonical theo số byte còn lại.
+  - `UPG-H4`: bỏ token `onebrain-dev-token`; `--api` tự sinh `<data-dir>/api-token`; guard Host loopback + Origin (`onebrain-api/src/local_guard.rs`); `/ws/events` chuyển sang ticket dùng một lần; cập nhật installer, web và docs.
+  - `UPG-H5`: `tracing_subscriber` + `RUST_LOG` trong CLI; `GET /health`.
+  - `UPG-H6`: untrack `release/`, `_export/`, `*.redb`, README PDF/DOCX và 2 Cargo.lock lẻ; thêm `rust-toolchain.toml` (1.100.0), `deny.toml`, workflow advisory `dependency-policy.yml`; soak/MSRV lanes đặt `RUSTUP_TOOLCHAIN: 1.88.0`.
+- **Vừa xong (tài liệu):**
+  - D-076 trong DECISIONS.
+  - Section `UPG` trong MASTER_PLAN.
+  - Ghi chú trạng thái và sửa mâu thuẫn 13/15 / "ARCH-10 deferred" trong PROJECT_STATUS.
+  - Bản nháp `docs/vision/GOAL_TRACEABILITY.md`.
+  - CHANGELOG.
+- **Còn lại / blocker:**
+  - Lane H: xác nhận CI GitHub xanh trên HEAD mới. Workflow `Dependency policy` là advisory; đổi sang blocking sau lần xanh đầu tiên.
+  - Phase 1: `UPG-IDEA-02..12`.
+  - G1 cần ≥ 2 reviewer ngoài và ≥ 5 phỏng vấn cộng đồng thí điểm (người thật, ngoài phần mềm).
+- **Bước tiếp theo:**
+  1. Kiểm tra 4 workflow chính và `Dependency policy` trên HEAD mới.
+  2. Viết `docs/vision/WHY_ONEBRAIN.md` (`UPG-IDEA-02`).
+  3. Viết `docs/vision/IDEA_CHARTER_V2.md`, bắt đầu từ các mục I-03/I-04 (`UPG-IDEA-04/05`).
+- **Đọc tiếp:** [MASTER_PLAN § UPG](MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code), [D-076](DECISIONS.md), [GOAL_TRACEABILITY](../../vision/GOAL_TRACEABILITY.md).
+- **Workspace/Git:** `C:\Users\shpy2\Documents\OneBrain`, `main`. Commit Lane H + D-076 đã push lên `origin/main` (xem `git log -1`).
+  - Máy local có `rustup override` → `1.100.0-x86_64-pc-windows-gnu`, vì host MSVC thiếu `link.exe`.
+  - Dưới GNU 1.100 local, build script của `onebrain-desktop` lỗi `os error 3` (môi trường); desktop được kiểm bằng `stable-x86_64-pc-windows-gnu` 1.96.
+- **Cần giữ:**
+  - Các file `release/`, `_export/`, `onebrain_data/*.redb` và README PDF/DOCX vẫn còn trên đĩa, chỉ không còn track trong Git.
+  - Retained refs/worktree như inventory bên dưới (`798eabf`, `4a8f29d`, …).
+- **Kiểm tra (30/11, Windows, rustc 1.100.0 GNU):**
+  - `cargo fmt --all -- --check` sạch.
+  - `cargo clippy --workspace --exclude onebrain-desktop --all-targets --locked -- -D warnings` sạch.
+  - `cargo test --workspace --exclude onebrain-desktop --locked`: 1702 passed / 0 failed / 13 ignored.
+  - API+CLI với feature `vnext-network-runtime`: 123/0; `onebrain-desktop` (1.96 GNU): 9/9.
+  - Web: vitest 163/163, `tsc -b` 0 lỗi, oxlint 0.
+  - Validators `validate_vnext_contracts`, `validate_ten_pillar_contracts`, `validate_mobile_build_contracts`, `check_node_layering`: PASS.
+  - `cargo-deny` chưa chạy local (không build được trên host này); chờ CI.
+- **Quyết định/giới hạn:**
+  - D-076 (Q1–Q6), D-050 merge/push, D-044, D-051.
+  - Code tầng Vision (OBT/BCI/glasses/bot/extension) đóng băng, chỉ sửa lỗi; P5 Track A bị thay bằng Contribution Credit.
+  - Chưa claim qualification nào; "Prod-Readiness" nghĩa là đã cài đặt trong phần mềm nhưng chưa có review ngoài hay field test.
+  - Dependency mới: `tracing-subscriber` 0.3 (UPG-H5).
 <!-- CURRENT_CHECKPOINT_END -->
 
 Quy trình cập nhật và prompt cố định: [NEXT_CONVERSATION](NEXT_CONVERSATION.md).
@@ -75,6 +108,14 @@ was stale: `semantic_selection_v2.rs` entered through `437dba0`, included by mai
 `3216f1d` baseline merge. Remaining fidelity and activation work is still deferred.
 
 ## Historical checkpoints — not current execution instructions
+
+### 2026-11-30 — D-076 Upgrade workstream and Lane H security/hygiene hotfixes (`UPG-H1..H6`, `UPG-IDEA-01` draft)
+
+- **Kết quả:** owner duyệt plan Ý tưởng → Spec → Code.
+  - Lane H đã cài đặt: quorum OBT, strict Ed25519, giới hạn pre-allocation của decoder, bảo mật local API (token sinh tự động, Host/Origin, ticket cho WS), logging + `/health`, dọn repo và pin toolchain.
+  - Tài liệu: D-076, MASTER_PLAN § UPG, ghi chú PROJECT_STATUS, `docs/vision/GOAL_TRACEABILITY.md`.
+- **Kiểm tra:** fmt/clippy sạch; workspace test 1702/0/13; API+CLI network-feature 123/0; desktop 9/9; web 163/163; các validator PASS.
+- **Còn lại:** CI GitHub, `UPG-IDEA-02..12`, G1.
 
 ### 2026-11-27 — Seven-wave cross-pillar Core + Runtime + Software Prod-Readiness closure (`P1`–`P8`, `P10`; `ARCH-10` `onebrain-core`)
 
@@ -1619,6 +1660,11 @@ task ledger for current state.
 | 22 | `KU-ENC-002` | Merged | `codex/ku-enc-002-shared-encoder` | `KU-ENC-001`, `KU-RUN-001` | Owner accepted under D-020; merge `dc04b71` on `origin/main`; [implementation and verification](outputs/KU_ENC_002_IMPLEMENTATION.md). |
 | 23 | `KU-ENC-003` | Deferred | Retained `codex/ku-enc-003-model-qualification` at `4a8f29d`; newer preparation retained uncommitted in the original working tree | KU-ENC-002; formal qualification inputs when resumed | D-044 removes this from MVP critical path. 200-source export and 85-test preparation retained; full harness/reviewer/run lock unfinished; model unqualified. |
 | 24 | `KU-SEM-001` | Deferred | Foundation in main through `437dba0` / `3216f1d`; no new quality branch | Shared selection follow-up, outside MVP gate | D-024/D-044 defer remaining [fidelity gaps](outputs/KU_SEM_001_CONTRIBUTOR_BACKLOG.md); source integrated, v2 host activation not accepted. 2026-11-25 D-060 + 2026-11-26 D-061/D-064..D-073 + D-074 slices 1–5 + D-075 round 2: all eighteen deterministic SEM-F03 mechanical host-repair cases merged (borrowed-branch, `branch_scope_or_order`, `incompatible_or_cue` whole-group drop and mixed-quote OR re-cueing, comparison binding, ellipsis role-binding, unresolved/out-of-scope comparison targets, self-referencing and unresolved bound `absent_or_ambiguous` ellipsis omissions, comparison/alternatives/references `cue_ambiguous` local narrowings, references `target_absent_ambiguous_or_self` local narrowing and coverage-preserving `cycle` omission, alternatives `argument_binding`/`group_ambiguous` bound-argument rebinds, and reverse qualifier `predicate_overlap` predicate trim; [task 24](tasks/24-KU-SEM-001.md)); task stays Deferred. |
+| 25 | `UPG-H1..H6` (Lane H) | Merged | `main` | D-076 Q4 | Quorum/strict-Ed25519/decoder/local-API/logging/repo-hygiene hotfixes; local fmt/clippy/tests/validators PASS (2026-11-30); GitHub CI confirmation pending. |
+| 26 | `UPG-IDEA-01` | Review | `main` | D-076 | Draft [goal traceability matrix](../../vision/GOAL_TRACEABILITY.md); owner/external review at G1. |
+| 27 | `UPG-IDEA-02..12` | Planned | — | `UPG-IDEA-01` | Phase 1 Idea upgrades I-01..I-12 per [MASTER_PLAN § UPG](MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code); G1 needs ≥2 external reviewers + ≥5 interviews. |
+| 28 | `UPG-SPEC-00..12` | Planned | — | G1 | Phase 2 spec upgrade (S-01..S-12, conformance mapping, TLC in CI). |
+| 29 | `UPG-CODE-01..06` | Planned | — | G2 | Phase 3 code upgrade and community pilot (G3). |
 
 ## Historical per-task results
 

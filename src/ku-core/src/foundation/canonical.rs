@@ -295,6 +295,14 @@ struct Decoder<'a> {
     limits: ResourceLimits,
 }
 
+/// Pre-allocation bound for a container whose length is *declared* by the
+/// input (UPG-H3, D-076). Each child needs at least `min_child_bytes` of the
+/// remaining input, so reserving more than `remaining / min_child_bytes` slots
+/// would only let a few header bytes force large allocations.
+fn bounded_capacity(declared: usize, remaining: usize, min_child_bytes: usize) -> usize {
+    declared.min(remaining / min_child_bytes.max(1))
+}
+
 impl Decoder<'_> {
     fn parse_item(&mut self, depth: usize) -> Result<CanonicalValue, CanonicalError> {
         self.bump_node()?;
@@ -339,7 +347,7 @@ impl Decoder<'_> {
                     self.limits.max_array_items,
                     CanonicalErrorKind::LimitItems,
                 )?;
-                let mut items = Vec::with_capacity(len);
+                let mut items = Vec::with_capacity(bounded_capacity(len, self.remaining(), 1));
                 for _ in 0..len {
                     items.push(self.parse_item(depth + 1)?);
                 }
@@ -353,7 +361,7 @@ impl Decoder<'_> {
                     self.limits.max_map_entries,
                     CanonicalErrorKind::LimitItems,
                 )?;
-                let mut entries = Vec::with_capacity(len);
+                let mut entries = Vec::with_capacity(bounded_capacity(len, self.remaining(), 2));
                 let mut previous_key: Option<Vec<u8>> = None;
                 for _ in 0..len {
                     let key_offset = self.pos;
@@ -499,6 +507,10 @@ impl Decoder<'_> {
         let mut output = [0u8; N];
         output.copy_from_slice(bytes);
         Ok(output)
+    }
+
+    fn remaining(&self) -> usize {
+        self.input.len().saturating_sub(self.pos)
     }
 
     fn take(&mut self, len: usize) -> Result<&[u8], CanonicalError> {
@@ -700,6 +712,38 @@ fn deterministic_key_cmp(left: &[u8], right: &[u8]) -> Ordering {
 mod tests {
     use super::*;
 
+    #[test]
+    fn declared_container_length_cannot_force_preallocation() {
+        // UPG-H3: capacity is bounded by remaining input, not the header.
+        assert_eq!(bounded_capacity(4_096, 3, 1), 3);
+        assert_eq!(bounded_capacity(4_096, 3, 2), 1);
+        assert_eq!(bounded_capacity(2, 1_000, 1), 2);
+        assert_eq!(bounded_capacity(10, 0, 2), 0);
+        assert_eq!(bounded_capacity(10, 5, 0), 5);
+
+        // A stack of maximal declared arrays/maps with no children must fail
+        // as truncated instead of reserving declared capacity at every level.
+        let mut bomb = Vec::new();
+        for level in 0..15 {
+            if level % 2 == 0 {
+                bomb.extend_from_slice(&[0x99, 0x10, 0x00]); // array(4096)
+            } else {
+                bomb.extend_from_slice(&[0xb9, 0x10, 0x00]); // map(4096)
+            }
+        }
+        let err = decode_canonical(&bomb, ResourceProfile::ControlV1).unwrap_err();
+        assert!(
+            matches!(
+                err.kind(),
+                CanonicalErrorKind::Truncated
+                    | CanonicalErrorKind::LimitItems
+                    | CanonicalErrorKind::LimitDepth
+                    | CanonicalErrorKind::MapKeyType
+            ),
+            "unexpected kind {:?}",
+            err.kind()
+        );
+    }
     #[test]
     fn map_insertion_order_does_not_change_bytes() {
         let left = CanonicalValue::Map(vec![

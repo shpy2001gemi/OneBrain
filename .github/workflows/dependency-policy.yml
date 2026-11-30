@@ -1,0 +1,35 @@
+name: Dependency policy
+
+# UPG-H6 (D-076): cargo-deny licenses/bans/sources policy from deny.toml.
+# Advisory (continue-on-error) until the first green run on main is recorded in
+# PROGRESS.md; then remove continue-on-error to make it blocking.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**/Cargo.toml"
+      - "src/Cargo.lock"
+      - "deny.toml"
+      - ".github/workflows/dependency-policy.yml"
+  pull_request:
+    paths:
+      - "src/**/Cargo.toml"
+      - "src/Cargo.lock"
+      - "deny.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-deny:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: src/Cargo.toml
+          command: check licenses bans sources
