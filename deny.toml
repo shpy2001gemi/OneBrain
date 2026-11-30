@@ -7,7 +7,8 @@
 all-features = false
 
 [licenses]
-# Every license currently present in src/Cargo.lock (cargo metadata, 2026-11-30).
+# Every license currently present in src/Cargo.lock (cargo metadata, 2026-11-30;
+# CI runs cargo-deny with --all-features).
 allow = [
     "MIT",
     "MIT-0",
@@ -23,6 +24,8 @@ allow = [
     "CC0-1.0",
     "0BSD",
     "Unlicense",
+    # webpki-roots (Mozilla CA bundle data) under --all-features.
+    "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.8
 
