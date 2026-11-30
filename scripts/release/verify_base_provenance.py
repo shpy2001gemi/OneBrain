@@ -80,6 +80,17 @@ REVIEWED_AUDIT_ITEMS["RUSTSEC-2024-0436"] = {
     "severity": "P3",
     "triage": "accepted-risk",
 }
+# curve25519-dalek 4.1.3 AVX-512 scalar-multiplication bug (published 2026-11-29).
+# For 4.0.0-4.1.3 the AVX-512 backend is only compiled on *nightly*; all Base and
+# product builds use the pinned stable toolchain (rust-toolchain.toml, 1.100.0),
+# so the affected backend is not in any shipped binary (only the nightly fuzz lane
+# could select it, and fuzz outputs are not shipped). Fix = curve25519-dalek >= 5.1
+# via ed25519-dalek 3.x, tracked as UPG-CODE-04 follow-up (D-076 Lane H triage).
+REVIEWED_AUDIT_ITEMS["RUSTSEC-2026-0620"] = {
+    "id": "RUSTSEC-2026-0620",
+    "severity": "P3",
+    "triage": "documented-non-base",
+}
 _IDENTITY_FIELDS = (
     "release_request_digest",
     "qualification_session_id",

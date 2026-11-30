@@ -239,7 +239,7 @@ The phase works from the README goals: technical TG-1..10, social SG-1..7,
 | UPG-CODE-01 | Conformance harness: `#[spec(..)]` test mapping, `cargo xtask test-all`, proptest, fuzz targets for mailbox/relay/chunk/reachability |
 | UPG-CODE-02 | Core spine per S-01..S-06 |
 | UPG-CODE-03 | Refactor (see below) |
-| UPG-CODE-04 | Network and storage hardening per S-07/S-08: quotas, `spawn_blocking`, HPKE, single ABI runtime, event-driven tests |
+| UPG-CODE-04 | Network and storage hardening per S-07/S-08: quotas, `spawn_blocking`, HPKE, single ABI runtime, event-driven tests; upgrade `ed25519-dalek` 3 / `curve25519-dalek` ≥ 5.1 (RUSTSEC-2026-0620, triaged non-base on the stable toolchain) |
 | UPG-CODE-05 | Product and release: bilingual golden journey, signed three-OS release workflow, fixed installers, OS app-data dir, backup/restore, operated relays and bootstrap (unblocks ARCH-14), SECURITY.md |
 | UPG-CODE-06 | Pilot: 20–50 users, ≥ 2 physical networks (closes D-063), opt-in metrics, feedback into the Idea Charter |
 
