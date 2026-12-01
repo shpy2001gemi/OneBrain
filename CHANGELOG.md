@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A loopback `Host` allowlist and an `Origin` check defend against DNS rebinding and cross-site requests.
   - Legacy `/ws/events` now uses single-use tickets instead of a query-string token.
 
+### Documentation (UPG Phase 1, `D-076` / `D-077`)
+- Phase 1 idea drafts (not normative, awaiting gate G1): `docs/vision/WHY_ONEBRAIN.md` (positioning, `UPG-IDEA-02`) and `docs/vision/IDEA_CHARTER_V2.md` sections I-03 progressive formalization and I-04 Need as invitation (`UPG-IDEA-04/05`).
+- `D-077`: owner confirmed RUSTSEC-2026-0620 (`curve25519-dalek` 4.1.3 AVX-512 backend, nightly-only) as non-base for the pinned stable toolchain; the dependency upgrade stays in `UPG-CODE-04`.
+
 ### Added
 - **Runnable KU–OBP Concept MVP (`D-044` / `D-045` / `D-046`):** Shared `/ku` local workspace across Web, CLI (`onebrain ku`), local REST API (`/api/vnext/ku`), and Tauri Desktop (`22/24` productization tasks merged on `main`).
 - **Two-node Public KU Sharing (`D-045`, `D-057`–`D-059`, `D-062`, `D-063`):** Explicit `share_prepare` → `share_preview` → `share_confirm` → durable outbound intent → receiver `share_list` / `share_inspect` over authenticated OBP-RP on Web and `onebrain ku share` CLI, display-only reverse CCID→Registry labels (`describe_ccids`), restart-durable prepared shares, seeding new private drafts from accepted Public KUs, and opt-in DEV-ONLY private-LAN binding (`--ku-network-allow-lan` / `--lan-ip`).

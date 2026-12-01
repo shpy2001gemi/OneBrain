@@ -24,13 +24,14 @@ và xác minh push trên origin/main; checklist A–D hoàn tất.
 “Đã merge” nghĩa là hoàn tất phạm vi đã chấp thuận, không phải mọi platform/model
 đã đủ điều kiện production. Chuẩn bị qualification local vẫn được giữ dù task hoãn.
 
-## Workstream nâng cấp UPG (D-076, cập nhật 30/11/2026)
+## Workstream nâng cấp UPG (D-076, cập nhật 01/12/2026)
 
 | Nhóm | Trạng thái |
 |---|---|
-| Lane H `UPG-H1..H6` (hotfix bảo mật và hygiene) | ✅ Đã merge vào `main`; chờ CI xác nhận |
+| Lane H `UPG-H1..H6` (hotfix bảo mật và hygiene) | ✅ Đã merge vào `main`; CI xanh; triage RUSTSEC-2026-0620 owner xác nhận (D-077) |
 | Phase 1 `UPG-IDEA-01` (ma trận truy vết mục tiêu) | 👀 Bản nháp chờ G1 |
-| Phase 1 `UPG-IDEA-02..12` | ⬜ Chưa bắt đầu |
+| Phase 1 `UPG-IDEA-02`, `04`, `05` (định vị; Idea Charter § I-03/I-04) | 👀 Bản nháp chờ G1 |
+| Phase 1 `UPG-IDEA-03`, `06..12` | ⬜ Chưa bắt đầu (`03` cần phỏng vấn người thật) |
 | Phase 2 `UPG-SPEC-*` / Phase 3 `UPG-CODE-*` | ⬜ Chờ G1 / G2 |
 
 Chi tiết xem [MASTER_PLAN § UPG](../MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code) và ledger trong [PROGRESS](../PROGRESS.md).

@@ -85,7 +85,8 @@ REVIEWED_AUDIT_ITEMS["RUSTSEC-2024-0436"] = {
 # product builds use the pinned stable toolchain (rust-toolchain.toml, 1.100.0),
 # so the affected backend is not in any shipped binary (only the nightly fuzz lane
 # could select it, and fuzz outputs are not shipped). Fix = curve25519-dalek >= 5.1
-# via ed25519-dalek 3.x, tracked as UPG-CODE-04 follow-up (D-076 Lane H triage).
+# via ed25519-dalek 3.x, tracked as UPG-CODE-04 follow-up (D-076 Lane H triage;
+# owner-confirmed in D-077 on 2026-12-01).
 REVIEWED_AUDIT_ITEMS["RUSTSEC-2026-0620"] = {
     "id": "RUSTSEC-2026-0620",
     "severity": "P3",

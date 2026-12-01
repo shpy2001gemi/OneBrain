@@ -1,5 +1,24 @@
 # Decisions and claim boundary
 
+## D-077 — RUSTSEC-2026-0620 triage confirmed as non-base
+
+**Date:** 2026-12-01 (Asia/Saigon). **Status:** Accepted by owner.
+
+**Context.** RUSTSEC-2026-0620 (published 2026-11-29) reports a defect in the
+AVX-512 backend of `curve25519-dalek` 4.1.3. On the 4.x line that backend is
+only selected on a nightly toolchain. The repository pins stable `1.100.0`
+(`rust-toolchain.toml`), so no shipped binary contains it. Lane H recorded it
+as P3 `documented-non-base` in `scripts/release/verify_base_provenance.py`,
+and Base v1 three-OS CI `46463478778` went green on `ea5b813`.
+
+**Decision.** The owner confirms the agent's triage. The real fix (upgrade to
+`ed25519-dalek` 3 / `curve25519-dalek` ≥ 5.1) stays in UPG-CODE-04 (Phase 3);
+it is not pulled forward into Lane H.
+
+**Consequences.** Lane H `UPG-H1..H6` has no remaining owner item. Any new
+nightly build that ships binaries must revisit this triage first. No
+qualification claim changes.
+
 ## D-076 — Upgrade workstream: Idea → Spec → Code, scope tiers and Lane H hotfixes
 
 **Date:** 2026-11-30 (Asia/Saigon). **Status:** Accepted by owner.

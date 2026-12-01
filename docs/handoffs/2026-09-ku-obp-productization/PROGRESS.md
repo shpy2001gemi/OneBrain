@@ -6,56 +6,32 @@
 ## Current checkpoint
 
 <!-- CURRENT_CHECKPOINT_START -->
-**Cập nhật: 01/12/2026 ~00:50 (Asia/Saigon). D-076 Upgrade workstream (`UPG`): owner duyệt plan Ý tưởng → Spec → Code (Q1–Q6 theo khuyến nghị). Lane H `UPG-H1..H6` đã cài đặt, kiểm tra local và commit/push lên `main` theo D-050. Phase 1 đã bắt đầu với `UPG-IDEA-01` (bản nháp, chờ G1).**
+**Cập nhật: 01/12/2026 ~08:15 (Asia/Saigon). D-076 `UPG` Phase 1 (Idea): owner xác nhận triage RUSTSEC-2026-0620 (D-077) nên Lane H đóng hoàn toàn; đã viết bản nháp `UPG-IDEA-02` và `UPG-IDEA-04/05` (chờ G1). Đã commit/push lên `main` theo D-050.**
 
-- **Mục tiêu hiện tại:** nâng cấp ý tưởng cho đạt các mục tiêu README (Phase 1, gate G1), sau đó mới nâng cấp spec (Phase 2) và code (Phase 3). Lane H vá bảo mật/hygiene chạy song song.
-- **Vừa xong (implementation):**
-  - `UPG-H1`: quorum OBT `floor((N+f)/2)+1` theo tổng trọng số, kèm 5 test an toàn/sống còn (`onebrain-obt/src/account_chain.rs`).
-  - `UPG-H2`: helper dùng chung `ku_core::foundation::ed25519_strict` (từ chối khóa yếu và R small-order), thay mọi `verify` lỏng trong ku-core/ku-net/protocol/relay/node/mobile-core.
-  - `UPG-H3`: chặn pre-allocation của decoder canonical theo số byte còn lại.
-  - `UPG-H4`: bỏ token `onebrain-dev-token`; `--api` tự sinh `<data-dir>/api-token`; guard Host loopback + Origin (`onebrain-api/src/local_guard.rs`); `/ws/events` chuyển sang ticket dùng một lần; cập nhật installer, web và docs.
-  - `UPG-H5`: `tracing_subscriber` + `RUST_LOG` trong CLI; `GET /health`.
-  - `UPG-H6`: untrack `release/`, `_export/`, `*.redb`, README PDF/DOCX và 2 Cargo.lock lẻ; thêm `rust-toolchain.toml` (1.100.0), `deny.toml`, workflow advisory `dependency-policy.yml`; soak/MSRV lanes đặt `RUSTUP_TOOLCHAIN: 1.88.0`.
-- **Vừa xong (tài liệu):**
-  - D-076 trong DECISIONS.
-  - Section `UPG` trong MASTER_PLAN.
-  - Ghi chú trạng thái và sửa mâu thuẫn 13/15 / "ARCH-10 deferred" trong PROJECT_STATUS.
-  - Bản nháp `docs/vision/GOAL_TRACEABILITY.md`.
-  - CHANGELOG.
-- **CI GitHub (Lane H):**
-  - `7c23480`: vNext foundation `46436872631`, KU dev demo `46436872849`: success.
-  - `e7de1d0` (deny.toml cho phép `CDLA-Permissive-2.0`): `Dependency policy` `46441725391` job xanh, nay đã chuyển sang **blocking**.
-  - Base v1 three-OS `46441725397`: Linux/Windows/macOS xanh; closure fail vì advisory mới **RUSTSEC-2026-0620**: lỗi backend AVX-512 của `curve25519-dalek` 4.1.3, công bố 29/11. Với bản 4.x lỗi này chỉ xảy ra khi build bằng nightly; toolchain đã pin stable nên binary phát hành không bị ảnh hưởng.
-  - Advisory đã được agent triage là P3 `documented-non-base` trong `scripts/release/verify_base_provenance.py`, **cần owner xác nhận**. Bản sửa thật là nâng lên `ed25519-dalek` 3 / `curve25519-dalek` ≥ 5.1 (UPG-CODE-04).
-  - `ea5b813`: Base v1 three-OS `46463478778` **success** (3 OS + closure); `Dependency policy` `46463479152` success (blocking).
+- **Mục tiêu hiện tại:** hoàn thành các bản nháp Phase 1 (`UPG-IDEA-03..12`) để chuẩn bị gate G1; Phase 2 Spec chỉ bắt đầu sau G1.
+- **Vừa xong (tài liệu, không đổi code chạy):**
+  - D-077: owner xác nhận RUSTSEC-2026-0620 là non-base; nâng `ed25519-dalek` 3 / `curve25519-dalek` ≥ 5.1 vẫn ở UPG-CODE-04. Chỉ thêm ghi chú trong `scripts/release/verify_base_provenance.py`.
+  - `UPG-IDEA-02`: [WHY_ONEBRAIN.md](../../vision/WHY_ONEBRAIN.md): so sánh IPFS, Nostr/Negentropy, AT Protocol, SSB/Hypercore, Solid, nanopublications, Obsidian, Ocean/SourceCred; phần tái sử dụng; 3 năng lực riêng U-1..U-3; rủi ro/câu hỏi G1.
+  - `UPG-IDEA-04/05`: [IDEA_CHARTER_V2.md](../../vision/IDEA_CHARTER_V2.md) § I-03 (KU L0/L1/L2, `refines`, `same-as-candidate`, 7 quy tắc) và § I-04 (Open Receptor, ba vòng, privacy budget, Offer, Assembly session tối thiểu, kịch bản "missing piece" 10 bước bằng object hệ thống). Các mục khác của charter để trống, ghi rõ "reserved".
 - **Còn lại / blocker:**
-  - Lane H: CI xanh toàn bộ; chỉ còn owner xác nhận triage RUSTSEC-2026-0620.
-  - Phase 1: `UPG-IDEA-02..12`.
-  - G1 cần ≥ 2 reviewer ngoài và ≥ 5 phỏng vấn cộng đồng thí điểm (người thật, ngoài phần mềm).
-- **Bước tiếp theo:**
-  1. Hỏi owner xác nhận triage RUSTSEC-2026-0620 (hoặc kéo nâng cấp `ed25519-dalek` 3 lên trước).
-  2. Viết `docs/vision/WHY_ONEBRAIN.md` (`UPG-IDEA-02`).
-  3. Viết `docs/vision/IDEA_CHARTER_V2.md`, bắt đầu từ các mục I-03/I-04 (`UPG-IDEA-04/05`).
-- **Đọc tiếp:** [MASTER_PLAN § UPG](MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code), [D-076](DECISIONS.md), [GOAL_TRACEABILITY](../../vision/GOAL_TRACEABILITY.md).
-- **Workspace/Git:** `C:\Users\shpy2\Documents\OneBrain`, `main`. Commit Lane H + D-076 đã push lên `origin/main` (xem `git log -1`).
-  - Máy local có `rustup override` → `1.100.0-x86_64-pc-windows-gnu`, vì host MSVC thiếu `link.exe`.
-  - Dưới GNU 1.100 local, build script của `onebrain-desktop` lỗi `os error 3` (môi trường); desktop được kiểm bằng `stable-x86_64-pc-windows-gnu` 1.96.
+  - `UPG-IDEA-03` cần ≥ 5 phỏng vấn người thật (owner/cộng đồng làm; agent chỉ chuẩn bị được bộ câu hỏi).
+  - `UPG-IDEA-06..12` chưa viết.
+  - G1: owner duyệt + ≥ 2 reviewer ngoài + ≥ 5 phỏng vấn.
+- **Bước tiếp theo:** viết `docs/vision/TRUST_GOVERNANCE_MODEL.md` cho `UPG-IDEA-06` (Local Epistemic Policy + Lens có chữ ký, subscribe được, không có điểm toàn cục; acceptance: 2 Lens cho 2 xếp hạng giải thích được trên cùng dữ liệu) và `UPG-IDEA-07` (Registry k-of-n `core`, `community/*`, overlay local, mapping, fork; acceptance: không khóa đơn lẻ nào đổi được nghĩa của KU đã có). Sau đó là `UPG-IDEA-08` (charter § I-07).
+- **Đọc tiếp:** [MASTER_PLAN § UPG](MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code) (bảng Phase 1), [D-076](DECISIONS.md) (Q2/Q3), [GOAL_TRACEABILITY](../../vision/GOAL_TRACEABILITY.md) (TG-5, TG-7, MN-1, MN-2), [IDEA_CHARTER_V2](../../vision/IDEA_CHARTER_V2.md) (dùng lại thuật ngữ).
+- **Workspace/Git:** `C:\Users\shpy2\Documents\OneBrain`, `main`; đã fetch `origin` lúc 08:05, khi bắt đầu `main` == `origin/main` tại `ddfd9c5`; commit của lượt này đã push (xem `git log -1`, `git status -sb`).
+  - Máy local có `rustup override` → `1.100.0-x86_64-pc-windows-gnu` (host MSVC thiếu `link.exe`); `onebrain-desktop` được kiểm bằng `stable-x86_64-pc-windows-gnu` 1.96.
 - **Cần giữ:**
-  - Các file `release/`, `_export/`, `onebrain_data/*.redb` và README PDF/DOCX vẫn còn trên đĩa, chỉ không còn track trong Git.
-  - Retained refs/worktree như inventory bên dưới (`798eabf`, `4a8f29d`, …).
-- **Kiểm tra (30/11, Windows, rustc 1.100.0 GNU):**
-  - `cargo fmt --all -- --check` sạch.
-  - `cargo clippy --workspace --exclude onebrain-desktop --all-targets --locked -- -D warnings` sạch.
-  - `cargo test --workspace --exclude onebrain-desktop --locked`: 1702 passed / 0 failed / 13 ignored.
-  - API+CLI với feature `vnext-network-runtime`: 123/0; `onebrain-desktop` (1.96 GNU): 9/9.
-  - Web: vitest 163/163, `tsc -b` 0 lỗi, oxlint 0.
-  - Validators `validate_vnext_contracts`, `validate_ten_pillar_contracts`, `validate_mobile_build_contracts`, `check_node_layering`: PASS.
-  - `cargo-deny` chưa chạy local (không build được trên host này); chờ CI.
+  - `release/`, `_export/`, `onebrain_data/*.redb`, README PDF/DOCX vẫn còn trên đĩa, không track.
+  - Nhánh chưa merge `codex/ku-enc-003-model-qualification` (`4a8f29d`, local + remote), `ci/vnext-foundation-green` / `origin/codex/ci-vnext-foundation-green`; worktree `.codex/worktrees/3bbf/OneBrain` (`798eabf`). Xem inventory bên dưới.
+- **Kiểm tra (01/12 ~08:10, base `ddfd9c5`):**
+  - `validate_vnext_contracts` (708 local links), `validate_ten_pillar_contracts`, `validate_mobile_build_contracts`, `check_node_layering`: PASS.
+  - `python -m unittest scripts/release/test_verify_base_provenance.py`: 10/10 OK; kiểm link tương đối trong 2 file vision mới: không thiếu.
+  - Không chạy lại cargo/web vì lượt này không đổi code chạy (kết quả gần nhất 30/11: workspace 1702/0/13, web 163/163).
 - **Quyết định/giới hạn:**
-  - D-076 (Q1–Q6), D-050 merge/push, D-044, D-051.
-  - Code tầng Vision (OBT/BCI/glasses/bot/extension) đóng băng, chỉ sửa lỗi; P5 Track A bị thay bằng Contribution Credit.
-  - Chưa claim qualification nào; "Prod-Readiness" nghĩa là đã cài đặt trong phần mềm nhưng chưa có review ngoài hay field test.
-  - Dependency mới: `tracing-subscriber` 0.3 (UPG-H5).
+  - D-076, D-077, D-050, D-044, D-051.
+  - Các file `docs/vision/*` là bản nháp Phase 1, chưa chuẩn tắc; chỉ thành yêu cầu có test ở Phase 2 (S-01..S-12).
+  - Code tầng Vision đóng băng (chỉ sửa lỗi). Chưa claim qualification nào.
 <!-- CURRENT_CHECKPOINT_END -->
 
 Quy trình cập nhật và prompt cố định: [NEXT_CONVERSATION](NEXT_CONVERSATION.md).
@@ -114,6 +90,12 @@ was stale: `semantic_selection_v2.rs` entered through `437dba0`, included by mai
 `3216f1d` baseline merge. Remaining fidelity and activation work is still deferred.
 
 ## Historical checkpoints — not current execution instructions
+
+### 2026-12-01 — D-077 RUSTSEC-2026-0620 triage confirmed; `UPG-IDEA-02` and `UPG-IDEA-04/05` drafts
+
+- **Kết quả:** owner xác nhận triage non-base (D-077), Lane H không còn việc chờ. Bản nháp [WHY_ONEBRAIN](../../vision/WHY_ONEBRAIN.md) và [IDEA_CHARTER_V2 § I-03/I-04](../../vision/IDEA_CHARTER_V2.md) (Review, chờ G1).
+- **Kiểm tra:** 4 validator PASS; `test_verify_base_provenance` 10/10; link tương đối của file mới đầy đủ.
+- **Còn lại:** `UPG-IDEA-03` (phỏng vấn), `UPG-IDEA-06..12`, G1.
 
 ### 2026-11-30 — D-076 Upgrade workstream and Lane H security/hygiene hotfixes (`UPG-H1..H6`, `UPG-IDEA-01` draft)
 
@@ -1666,9 +1648,9 @@ task ledger for current state.
 | 22 | `KU-ENC-002` | Merged | `codex/ku-enc-002-shared-encoder` | `KU-ENC-001`, `KU-RUN-001` | Owner accepted under D-020; merge `dc04b71` on `origin/main`; [implementation and verification](outputs/KU_ENC_002_IMPLEMENTATION.md). |
 | 23 | `KU-ENC-003` | Deferred | Retained `codex/ku-enc-003-model-qualification` at `4a8f29d`; newer preparation retained uncommitted in the original working tree | KU-ENC-002; formal qualification inputs when resumed | D-044 removes this from MVP critical path. 200-source export and 85-test preparation retained; full harness/reviewer/run lock unfinished; model unqualified. |
 | 24 | `KU-SEM-001` | Deferred | Foundation in main through `437dba0` / `3216f1d`; no new quality branch | Shared selection follow-up, outside MVP gate | D-024/D-044 defer remaining [fidelity gaps](outputs/KU_SEM_001_CONTRIBUTOR_BACKLOG.md); source integrated, v2 host activation not accepted. 2026-11-25 D-060 + 2026-11-26 D-061/D-064..D-073 + D-074 slices 1–5 + D-075 round 2: all eighteen deterministic SEM-F03 mechanical host-repair cases merged (borrowed-branch, `branch_scope_or_order`, `incompatible_or_cue` whole-group drop and mixed-quote OR re-cueing, comparison binding, ellipsis role-binding, unresolved/out-of-scope comparison targets, self-referencing and unresolved bound `absent_or_ambiguous` ellipsis omissions, comparison/alternatives/references `cue_ambiguous` local narrowings, references `target_absent_ambiguous_or_self` local narrowing and coverage-preserving `cycle` omission, alternatives `argument_binding`/`group_ambiguous` bound-argument rebinds, and reverse qualifier `predicate_overlap` predicate trim; [task 24](tasks/24-KU-SEM-001.md)); task stays Deferred. |
-| 25 | `UPG-H1..H6` (Lane H) | Merged | `main` | D-076 Q4 | Quorum/strict-Ed25519/decoder/local-API/logging/repo-hygiene hotfixes; local fmt/clippy/tests/validators PASS (2026-11-30); CI vNext/KU-demo/Dependency-policy green; Base v1 three-OS `46463478778` green on `ea5b813` after RUSTSEC-2026-0620 triage (owner confirmation pending). |
+| 25 | `UPG-H1..H6` (Lane H) | Merged | `main` | D-076 Q4 | Quorum/strict-Ed25519/decoder/local-API/logging/repo-hygiene hotfixes; local fmt/clippy/tests/validators PASS (2026-11-30); CI vNext/KU-demo/Dependency-policy green; Base v1 three-OS `46463478778` green on `ea5b813` after RUSTSEC-2026-0620 triage (owner-confirmed non-base in D-077, 2026-12-01; real fix stays in UPG-CODE-04). |
 | 26 | `UPG-IDEA-01` | Review | `main` | D-076 | Draft [goal traceability matrix](../../vision/GOAL_TRACEABILITY.md); owner/external review at G1. |
-| 27 | `UPG-IDEA-02..12` | Planned | — | `UPG-IDEA-01` | Phase 1 Idea upgrades I-01..I-12 per [MASTER_PLAN § UPG](MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code); G1 needs ≥2 external reviewers + ≥5 interviews. |
+| 27 | `UPG-IDEA-02..12` | In progress | `main` | `UPG-IDEA-01` | Phase 1 Idea upgrades I-01..I-12 per [MASTER_PLAN § UPG](MASTER_PLAN.md#upgrade-workstream-upg-d-076-idea--spec--code); G1 needs ≥2 external reviewers + ≥5 interviews. Drafts in Review (2026-12-01): IDEA-02 [WHY_ONEBRAIN](../../vision/WHY_ONEBRAIN.md), IDEA-04/05 [IDEA_CHARTER_V2 § I-03/I-04](../../vision/IDEA_CHARTER_V2.md). Not started: IDEA-03 (needs real interviews), 06–12. |
 | 28 | `UPG-SPEC-00..12` | Planned | — | G1 | Phase 2 spec upgrade (S-01..S-12, conformance mapping, TLC in CI). |
 | 29 | `UPG-CODE-01..06` | Planned | — | G2 | Phase 3 code upgrade and community pilot (G3). |
 
